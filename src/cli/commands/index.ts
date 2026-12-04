@@ -8,6 +8,7 @@ import "./tag.ts";
 import "./type.ts";
 import "./scheduler.ts";
 import "./study.ts";
+import "./quran.ts";
 import "./stats.ts";
 import "./settings.ts";
 import "./sync.ts";

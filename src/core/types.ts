@@ -79,7 +79,7 @@ export function validateType(def: unknown): string[] {
   else if ((g.kind === "script" || g.kind === "hybrid") && typeof g.code !== "string") errors.push("script graders need grader.code");
   if (errors.length) return errors;
   if (t.prepare) {
-    const e = checkSyntax(t.prepare, ["fields", "face", "rng", "learner"], `${t.id}/prepare`);
+    const e = checkSyntax(t.prepare, ["fields", "face", "rng", "learner", "study"], `${t.id}/prepare`);
     if (e) errors.push(e);
   }
   if (t.skills !== undefined && (!t.skills || typeof t.skills !== "object" || Array.isArray(t.skills) || !Object.entries(t.skills).every(([face, s]) => /^[\w-]+$/.test(face) && typeof s === "string" && /^[\w-]+$/.test(s))))

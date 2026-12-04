@@ -7,6 +7,11 @@ import { DECK_FLAG, FACE_FLAG, QUERY_FLAG, oneCard, scopeOf, stateName } from ".
 group({ name: "study", summary: "Studying: the queue, presenting a card, submitting answers, ratings, undo" });
 
 const AHEAD_FLAG = { name: "ahead", type: "boolean" as const, description: "Study ahead: nothing has to be due. Every card in the scope, soonest due first, no daily limits; ratings are real reviews." };
+const RIWAYAH_FLAGS = [
+  { name: "riwayah", type: "string" as const, description: "Quran riwayah scope/mode: all, warsh, or hafs.", placeholder: "ID" },
+  { name: "tariq", type: "string" as const, description: "Quran tariq scope/mode: all, azraq, asbahani, shatibiyyah, or tayyibah.", placeholder: "ID" },
+  { name: "badal", type: "string" as const, description: "Warsh al-Azraq Badal length preference: all, qasr, tawassut, or tul.", placeholder: "LENGTH" },
+];
 const PLACEMENT_FLAG = { name: "placement", type: "string" as const, description: "Placement on an adaptive deck: only probes that find the learner's level. The value names the session (any text, e.g. today's date): use the same one for every probe and when submitting; a new name starts a fresh placement, and the latest placement is the one that counts.", placeholder: "SESSION" };
 const AS_OF_FLAG = { name: "as-of", type: "string" as const, description: "The card's `asOf` from `study next`/`study card` (adaptive decks), so the grade matches the variant shown.", placeholder: "ISO" };
 const PRACTICE_FLAG = { name: "practice", type: "boolean" as const, description: "Practice only: the review is logged but the card's schedule doesn't move (like “another variant” in the app)." };
@@ -37,6 +42,7 @@ function presented(c: EngineCard, ctx: Ctx) {
     ...(c.asOf ? { asOf: c.asOf } : {}),
     ...(c.placement ? { placement: c.placement } : {}),
     ...(c.quickCheck ? { quickCheck: true } : {}),
+    ...(c.study ? { study: c.study } : {}),
     ...(c.scheduler.ratings
       ? { intervals: Object.fromEntries(([1, 2, 3, 4] as Rating[]).map((r) => [RATING_NAMES[r], humanSpan(now, new Date(c.intervals[r]).getTime())])) }
       : { next: c.scheduler.next ? humanSpan(now, new Date(c.scheduler.next).getTime()) : null, rating: "none: submit, then `study rate <card> next` (or use `study answer`)" }),
@@ -94,7 +100,7 @@ function answerOf(ctx: Ctx, required = true): unknown {
 command({
   name: "study counts",
   summary: "Today's queue for a scope: new, learning, review, done today, next due.",
-  flags: [DECK_FLAG, QUERY_FLAG, AHEAD_FLAG],
+  flags: [DECK_FLAG, QUERY_FLAG, AHEAD_FLAG, ...RIWAYAH_FLAGS],
   examples: ['etude study counts --deck "Networks"', 'etude study counts --deck "Networks" --ahead'],
   output: "{ new, learning, learningSoon, review, doneToday, nextDue }",
   run: (ctx) => ctx.e.counts(scopeOf(ctx.flags)),
@@ -105,9 +111,9 @@ command({
   summary: "The next card to study in a scope, with its view and how to answer it. Private fields are never included.",
   description:
     "Use `view` to present the card (render its markdown for the learner). Keep `cardId` and `seed`: submit with them so the answer is graded against exactly this variant. On adaptive decks also keep `asOf` and pass it as `--as-of`. Respects daily limits and the preset's ordering; `--exclude` skips the card just answered. With `--ahead`, nothing has to be due: every card in the scope comes up, soonest due first. With `--placement` (adaptive decks), only placement probes come up, and `card` is null once the level is found.",
-  flags: [DECK_FLAG, QUERY_FLAG, AHEAD_FLAG, PLACEMENT_FLAG, { name: "exclude", type: "number", description: "Card id to avoid repeating right away." }],
+  flags: [DECK_FLAG, QUERY_FLAG, AHEAD_FLAG, PLACEMENT_FLAG, ...RIWAYAH_FLAGS, { name: "exclude", type: "number", description: "Card id to avoid repeating right away." }],
   examples: ['etude study next --deck "Networks"', 'etude study next --query "tag:delay is:due"', 'etude study next --deck "Networks" --ahead', 'etude study next --deck "Course" --placement 2026-10-27'],
-  output: "{ card: { cardId, itemId, face, seed, type, deck, tags, state, title, grader, view, answerFormat, intervals, asOf?, placement?: session, quickCheck? } | null, counts }",
+  output: "{ card: { cardId, itemId, face, seed, type, deck, tags, state, title, grader, view, answerFormat, intervals, asOf?, placement?: session, quickCheck?, study? } | null, counts }",
   run(ctx) {
     if (ctx.flags.placement && !ctx.flags.deck) throw new CliError("--placement needs --deck");
     const r = ctx.e.next({ ...scopeOf(ctx.flags), placement: ctx.flags.placement || undefined }, { exclude: ctx.flags.exclude });
@@ -119,11 +125,13 @@ command({
   name: "study card",
   summary: "Present a specific card (any time, due or not). A seed reproduces a variant; a new seed gives a new one.",
   args: [{ name: "ref", description: "Card id, or an item id with a single card.", required: true }],
-  flags: [{ name: "seed", type: "number", description: "Variant seed. Random when omitted." }, FACE_FLAG],
+  flags: [{ name: "seed", type: "number", description: "Variant seed. Random when omitted." }, FACE_FLAG, ...RIWAYAH_FLAGS],
   examples: ["etude study card 42 --seed 7"],
   output: "{ cardId, itemId, face, seed, view, answerFormat, ... }",
   run(ctx) {
-    return presented(ctx.e.present(oneCard(ctx, ctx.args.ref), ctx.flags.seed), ctx);
+    const s = scopeOf(ctx.flags);
+    const study = s.riwayah || s.tariq || s.badal ? { ...(s.riwayah ? { riwayah: s.riwayah } : {}), ...(s.tariq ? { tariq: s.tariq } : {}), ...(s.badal ? { badal: s.badal } : {}) } : undefined;
+    return presented(ctx.e.present(oneCard(ctx, ctx.args.ref), ctx.flags.seed, { study }), ctx);
   },
 });
 
@@ -139,6 +147,7 @@ command({
     FACE_FLAG,
     AS_OF_FLAG,
     PLACEMENT_FLAG,
+    ...RIWAYAH_FLAGS,
   ],
   writes: true,
   examples: ['etude study submit 42 --seed 7 --answer \'["1.2 ms"]\'', "etude study submit 43 --seed 3 --answer-file answer.md"],
@@ -147,7 +156,9 @@ command({
     if (ctx.flags.seed === undefined) throw new CliError("--seed is required (from `study next` or `study card`)");
     const cardId = oneCard(ctx, ctx.args.ref);
     const answer = shaped(ctx, cardId, ctx.flags.seed, answerOf(ctx));
-    const r = await ctx.e.submit(cardId, ctx.flags.seed, answer, { practice: ctx.flags.practice, asOf: ctx.flags["as-of"], placement: ctx.flags.placement });
+    const s = scopeOf(ctx.flags);
+    const study = s.riwayah || s.tariq || s.badal ? { ...(s.riwayah ? { riwayah: s.riwayah } : {}), ...(s.tariq ? { tariq: s.tariq } : {}), ...(s.badal ? { badal: s.badal } : {}) } : undefined;
+    const r = await ctx.e.submit(cardId, ctx.flags.seed, answer, { practice: ctx.flags.practice, asOf: ctx.flags["as-of"], placement: ctx.flags.placement, study });
     const out: Record<string, unknown> = { attemptId: r.attemptId, cardId, answer, grade: r.grade, suggested: r.grade.suggested ? { rating: r.grade.suggested, name: RATING_NAMES[r.grade.suggested] } : null, key: r.key, wantsFeedback: r.wantsFeedback, retry: r.retry };
     if (ctx.flags.feedback && r.attemptId !== null && !r.grade.feedback) {
       try {
@@ -211,6 +222,7 @@ command({
     FACE_FLAG,
     AS_OF_FLAG,
     PLACEMENT_FLAG,
+    ...RIWAYAH_FLAGS,
   ],
   writes: true,
   examples: ['etude study answer 42 --seed 7 --answer \'["1.2"]\'', 'etude study answer 50 --seed 1 --answer "" --rate good'],
@@ -219,7 +231,9 @@ command({
     if (ctx.flags.seed === undefined) throw new CliError("--seed is required");
     const cardId = oneCard(ctx, ctx.args.ref);
     const answer = shaped(ctx, cardId, ctx.flags.seed, answerOf(ctx, false));
-    const r = await ctx.e.submit(cardId, ctx.flags.seed, answer, { practice: ctx.flags.practice, asOf: ctx.flags["as-of"], placement: ctx.flags.placement });
+    const s = scopeOf(ctx.flags);
+    const study = s.riwayah || s.tariq || s.badal ? { ...(s.riwayah ? { riwayah: s.riwayah } : {}), ...(s.tariq ? { tariq: s.tariq } : {}), ...(s.badal ? { badal: s.badal } : {}) } : undefined;
+    const r = await ctx.e.submit(cardId, ctx.flags.seed, answer, { practice: ctx.flags.practice, asOf: ctx.flags["as-of"], placement: ctx.flags.placement, study });
     const base = { attemptId: r.attemptId, cardId, answer, grade: r.grade, key: r.key, retry: r.retry };
     if (r.retry) return { ...base, rated: null, needsRating: false };
     if (!ctx.e.cardSchedule(cardId).scheduler.ratings) {

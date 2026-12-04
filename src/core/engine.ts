@@ -25,6 +25,26 @@ import {
 } from "./model.ts";
 import { initSandbox, runScript, ScriptError } from "./sandbox.ts";
 import { EnvKeyError, setEnvKey } from "./env-file.ts";
+import {
+  buildJuzExam,
+  completeJuzExam,
+  createKhatmaPlan,
+  deleteKhatmaPlan,
+  listKhatmaOverview,
+  logKhatmaProgress,
+  rebalanceKhatmaPlan,
+  type CreateKhatmaInput,
+} from "./khatma.ts";
+import {
+  isItemRiwayahSensitive,
+  matchesRiwayahSelection,
+  QURAN_TURUQ,
+  type QuranRiwayahId,
+  type QuranTariqId,
+  type QuranTrack,
+  type StudySessionContext,
+  type WarshBadalLength,
+} from "./quran.ts";
 import { fieldDefaults, loadBuiltinTypes, validateFields, validateType, ITEM_ID, TITLE_KINDS, TYPE_ID } from "./types.ts";
 import * as sched from "./scheduler.ts";
 import {
@@ -83,7 +103,14 @@ export const BUILTIN_TYPES_DIR = join(ROOT, "types");
 export const BUILTIN_SCHEDULERS_DIR = join(ROOT, "schedulers");
 
 /** Shipped types that start in a folder instead of the Built-in shelf. */
-const BUILTIN_TYPE_FOLDERS: Record<string, string> = { "quran-mutashabihat": "Islamic" };
+const BUILTIN_TYPE_FOLDERS: Record<string, string> = {
+  "quran-mutashabihat": "Islamic",
+  "quran-tadabbur": "Islamic",
+  "quran-qiraat": "Islamic",
+  "quran-context": "Islamic",
+  "quran-stories": "Islamic",
+  "quran-surah-groups": "Islamic",
+};
 const BUILTIN_TYPE_FOLDERS_KEY = "builtin_type_folders";
 
 const now = () => new Date();
@@ -165,6 +192,10 @@ export interface StudyScope {
    * session (any text); a new session starts afresh and the latest one is the one that counts.
    */
   placement?: string | boolean;
+  /** Optional Riwayah/Tariq session filter and context for Quran cards. */
+  riwayah?: QuranRiwayahId;
+  tariq?: QuranTariqId;
+  badal?: WarshBadalLength;
 }
 
 export type WeightsSource = { kind: "preset"; id: string } | { kind: "deck"; name: string } | { kind: "defaults" };
@@ -214,6 +245,8 @@ export interface StudyCard {
   /** The placement session this card was shown for. */
   placement?: string;
   quickCheck?: boolean;
+  /** Read-only study session snapshot (selected Riwayah/Tariq and latest FSRS rating feedback) passed back on submit. */
+  study?: StudySessionContext;
 }
 
 const TEX_SYMBOLS: Record<string, string> = { times: "×", cdot: "·", div: "÷", pm: "±", le: "≤", leq: "≤", ge: "≥", geq: "≥", ne: "≠", neq: "≠", approx: "≈", equiv: "≡", to: "→", rightarrow: "→", Rightarrow: "⇒", iff: "⇔", infty: "∞", partial: "∂", nabla: "∇", in: "∈", forall: "∀", exists: "∃", cup: "∪", cap: "∩", sum: "Σ", prod: "Π", int: "∫", sqrt: "√", ldots: "…", dots: "…", cdots: "⋯", circ: "°", deg: "°", flat: "♭", sharp: "♯", natural: "♮" };
@@ -1810,7 +1843,7 @@ export class Etude {
     // Mutashabihat are parsed by their prepare script: a bad Surah or target id must surface now, not at study.
     if (def.id === "quran-mutashabihat" && typeof def.prepare === "string") {
       try {
-        runScript(def.prepare, { params: ["fields", "face", "rng", "learner"], args: { fields, face: "main", learner: null }, seed: 1, where: `${def.id}/prepare` });
+        runScript(def.prepare, { params: ["fields", "face", "rng", "learner", "study"], args: { fields, face: "main", learner: null, study: null }, seed: 1, where: `${def.id}/prepare` });
       } catch (e) {
         throw new EtudeError(`${id}: ${(e as Error).message}`);
       }
@@ -2222,7 +2255,7 @@ export class Etude {
    * Turns an item into what one face of its card shows (`view`) and what grading needs (`key`).
    * On adaptive decks `adapt` carries the learner estimates the scripts see; without it they get null.
    */
-  prepare(itemId: string, face: string, seed: number, adapt: AdaptContext | null = null): Prepared & { fields: Record<string, unknown> } {
+  prepare(itemId: string, face: string, seed: number, adapt: AdaptContext | null = null, study: StudySessionContext | null = null): Prepared & { fields: Record<string, unknown> } {
     const r = this.db.get("SELECT type, fields FROM items WHERE id = ?", itemId);
     if (!r) throw new EtudeError(`unknown item "${itemId}"`, 404);
     const def = this.type(r.type);
@@ -2234,8 +2267,8 @@ export class Etude {
       : undefined;
     if (def.prepare) {
       const out = runScript<{ view?: Record<string, unknown>; key?: Record<string, unknown>; grader?: string; retry?: unknown; variant?: unknown; reason?: unknown }>(def.prepare, {
-        params: ["fields", "face", "rng", "learner"],
-        args: { fields, face, learner },
+        params: ["fields", "face", "rng", "learner", "study"],
+        args: { fields, face, learner, study },
         seed: hashString(`${seed}:${itemId}:${face}`),
         where: `${def.id}/prepare`,
       });
@@ -2282,7 +2315,7 @@ export class Etude {
       merged = this.generate({ ...fieldDefaults(def), ...fields }, seed, "preview");
       if (def.prepare) {
         // Previews have no learner: they show what a deck without adaptation shows.
-        const out = runScript<any>(def.prepare, { params: ["fields", "face", "rng", "learner"], args: { fields: merged, face, learner: null }, seed: hashString(`${seed}:preview:${face}`), where: `${def.id}/prepare` });
+        const out = runScript<any>(def.prepare, { params: ["fields", "face", "rng", "learner", "study"], args: { fields: merged, face, learner: null, study: null }, seed: hashString(`${seed}:preview:${face}`), where: `${def.id}/prepare` });
         view = out?.view ?? {};
         key = out?.key ?? {};
         if (out?.grader === "self") selfGraded = true;
@@ -2388,17 +2421,91 @@ export class Etude {
     return pending;
   }
 
+  private scopeStudy(scope: StudyScope): StudySessionContext | undefined {
+    if (!scope.riwayah && !scope.tariq && !scope.badal) return undefined;
+    return {
+      ...(scope.riwayah ? { riwayah: scope.riwayah } : {}),
+      ...(scope.tariq ? { tariq: scope.tariq } : {}),
+      ...(scope.badal ? { badal: scope.badal } : {}),
+    };
+  }
+
+  private studyContext(card: Pick<CardRow, "id" | "reps" | "lapses" | "state" | "difficulty">, session?: StudySessionContext): StudySessionContext {
+    const lastRev = this.db.get<{ rating: number }>(
+      "SELECT rating FROM reviews WHERE card_id = ? AND practice = 0 AND rating BETWEEN 1 AND 4 ORDER BY ts DESC, id DESC LIMIT 1",
+      card.id,
+    );
+    return {
+      lastRating: lastRev?.rating ? (lastRev.rating as 1 | 2 | 3 | 4) : null,
+      reps: card.reps,
+      lapses: card.lapses,
+      state: card.state,
+      difficulty: Number(card.difficulty.toFixed(3)),
+      ...(session?.riwayah ? { riwayah: session.riwayah } : {}),
+      ...(session?.tariq ? { tariq: session.tariq } : {}),
+      ...(session?.badal ? { badal: session.badal } : {}),
+    };
+  }
+
+  /** Summarizes whether a study scope has Riwayah/Tajweed cards that need a per-launch Riwayah & Tariq selection. */
+  studyProfile(scope: StudyScope) {
+    const t = now();
+    const { where, params } = this.scopeWhere(scope);
+    const rows = this.db.all<{ id: number; item_id: string; type: string; tags: string; fields: string; deck: string }>(
+      `SELECT c.id, c.item_id, i.type, i.tags, i.fields, d.name AS deck FROM cards c JOIN items i ON i.id = c.item_id JOIN decks d ON d.id = i.deck_id WHERE ${where} AND (c.buried_until IS NULL OR c.buried_until <= ?)`,
+      ...params,
+      iso(t),
+    );
+    const watching = new Map<string, boolean>();
+    const watch = (deck: string) => {
+      if (!watching.has(deck)) watching.set(deck, this.configFor(deck).mode === "watch");
+      return watching.get(deck)!;
+    };
+    const pendingMedia = this.pendingMediaItemIds();
+    const active = rows.filter((r) => !watch(r.deck) && !pendingMedia.has(r.item_id));
+    const byOption: Record<string, number> = {
+      all: active.length,
+      "warsh:azraq": 0,
+      "warsh:asbahani": 0,
+      "hafs:shatibiyyah": 0,
+      "hafs:tayyibah": 0,
+    };
+    let sensitive = false;
+    let hasQiraat = false;
+    let hasTajweed = false;
+    for (const r of active) {
+      const tags = parse<string[]>(r.tags, []);
+      const fields = parse<Record<string, unknown>>(r.fields, {});
+      if (r.type === "quran-qiraat") hasQiraat = true;
+      if (r.type === "quran-tajweed") hasTajweed = true;
+      if (isItemRiwayahSensitive({ type: r.type, tags, fields })) sensitive = true;
+      for (const opt of QURAN_TURUQ) {
+        if (matchesRiwayahSelection({ type: r.type, tags, fields }, { riwayah: opt.riwayah, tariq: opt.id })) {
+          byOption[`${opt.riwayah}:${opt.id}`]++;
+        }
+      }
+    }
+    return {
+      riwayahSensitive: sensitive,
+      totalCards: active.length,
+      byOption,
+      hasQiraat,
+      hasTajweed,
+    };
+  }
+
   /** The queue for a deck or search right now: learning, due reviews and today's new cards, in order. */
   queue(scope: StudyScope) {
     const t = now();
     const { where, params, cfg: scopeCfg } = this.scopeWhere(scope);
     let cfg = scopeCfg;
+    const filterRiwayah = (scope.riwayah && scope.riwayah !== "all") || (scope.tariq && scope.tariq !== "all");
     const from = "FROM cards c JOIN items i ON i.id = c.item_id JOIN decks d ON d.id = i.deck_id";
     const rows = this.db.all(
-      `SELECT c.*, i.ord, i.type, d.name AS deck ${from} WHERE ${where} AND (c.buried_until IS NULL OR c.buried_until <= ?)`,
+      `SELECT c.*, i.ord, i.type${filterRiwayah ? ", i.tags, i.fields" : ""}, d.name AS deck ${from} WHERE ${where} AND (c.buried_until IS NULL OR c.buried_until <= ?)`,
       ...params,
       iso(t),
-    ) as (CardRow & { ord: number; deck: string; type: string })[];
+    ) as (CardRow & { ord: number; deck: string; type: string; tags?: string; fields?: string })[];
     // Watch decks are tours, not study: their cards never enter the queue.
     const watching = new Map<string, boolean>();
     const watch = (deck: string) => {
@@ -2406,7 +2513,22 @@ export class Etude {
       return watching.get(deck)!;
     };
     const pendingMedia = this.pendingMediaItemIds();
-    for (let i = rows.length - 1; i >= 0; i--) if (watch(rows[i].deck) || pendingMedia.has(rows[i].item_id)) rows.splice(i, 1);
+    for (let i = rows.length - 1; i >= 0; i--) {
+      const r = rows[i];
+      if (watch(r.deck) || pendingMedia.has(r.item_id)) {
+        rows.splice(i, 1);
+        continue;
+      }
+      if (
+        filterRiwayah &&
+        !matchesRiwayahSelection(
+          { type: r.type, tags: parse(r.tags ?? "[]", []), fields: parse(r.fields ?? "{}", {}) },
+          { riwayah: scope.riwayah, tariq: scope.tariq },
+        )
+      ) {
+        rows.splice(i, 1);
+      }
+    }
     const dayStart = iso(this.dayStart(t));
     const done = this.db.get(
       `SELECT SUM(r.state = 0) AS new, SUM(r.state = 2) AS rev FROM reviews r JOIN cards c ON c.id = r.card_id JOIN items i ON i.id = c.item_id JOIN decks d ON d.id = i.deck_id WHERE r.practice = 0 AND r.ts >= ? AND ${where}`,
@@ -2552,11 +2674,11 @@ export class Etude {
     // Only the excluded card is left: show it rather than nothing.
     pick ??= q.learning[0] ?? q.reviews[0] ?? q.news[0];
     if (!pick) return { card: null, counts };
-    return { card: this.present(pick.id, undefined, { placement: scope.placement }), counts };
+    return { card: this.present(pick.id, undefined, { placement: scope.placement, study: this.scopeStudy(scope) }), counts };
   }
 
   /** Prepares a specific card for display. A new seed gives a new variant of generated items. */
-  present(cardId: number, seed?: number, opts: { placement?: string | boolean } = {}): StudyCard {
+  present(cardId: number, seed?: number, opts: { placement?: string | boolean; study?: StudySessionContext } = {}): StudyCard {
     const c = this.db.get<CardRow & { type: string; deck: string; tags: string; source: string }>(
       "SELECT c.*, i.type, i.tags, i.source, d.name AS deck FROM cards c JOIN items i ON i.id = c.item_id JOIN decks d ON d.id = i.deck_id WHERE c.id = ?",
       cardId,
@@ -2565,8 +2687,11 @@ export class Etude {
     const s = seed ?? Math.floor(Math.random() * 2 ** 31);
     const asOf = iso(now());
     const adapt = this.adaptContext(cardId, asOf, opts);
-    const p = this.prepare(c.item_id, c.face, s, adapt);
     const def = this.type(c.type);
+    const hasStudySession = !!(opts.study && (opts.study.riwayah || opts.study.tariq || opts.study.badal));
+    const trackStudy = hasStudySession || (!!def.prepare && /\bstudy\b/.test(def.prepare));
+    const study = trackStudy ? this.studyContext(c, opts.study) : undefined;
+    const p = this.prepare(c.item_id, c.face, s, adapt, study ?? null);
     return {
       cardId: c.id,
       itemId: c.item_id,
@@ -2585,6 +2710,7 @@ export class Etude {
       generated: typeof p.fields.generator === "string" || typeof parse<Record<string, unknown>>(this.db.get("SELECT fields FROM items WHERE id = ?", c.item_id)!.fields, {}).generator === "string",
       title: this.titleOf(c.type, p.fields),
       ...(adapt ? { asOf, ...(adapt.session ? { placement: adapt.session } : {}), ...(adapt.learner.quickCheck ? { quickCheck: true } : {}) } : {}),
+      ...(study ? { study } : {}),
     };
   }
 
@@ -2697,20 +2823,20 @@ export class Etude {
   }
 
   /** Grades an answer and stores the attempt, or, when the grader asks for another try, stores nothing and returns its hint. Scheduling waits for `rate`. */
-  async submit(cardId: number, seed: number, answer: unknown, opts: { practice?: boolean; asOf?: string; placement?: string | boolean } = {}) {
-    const { grade, prep, adapt } = await this.grade(cardId, seed, answer, { asOf: opts.asOf, placement: opts.placement });
+  async submit(cardId: number, seed: number, answer: unknown, opts: { practice?: boolean; asOf?: string; placement?: string | boolean; study?: StudySessionContext } = {}) {
+    const { grade, prep, adapt, study } = await this.grade(cardId, seed, answer, { asOf: opts.asOf, placement: opts.placement, study: opts.study });
     if (grade.retry) {
       const c = this.cardWithDeck(cardId);
       const field = prep.retry?.hintField;
       if (field && !opts.practice) {
         // Saved only if the card is still the one graded: an edit made while the grader ran wins.
-        const current = this.prepare(c.item_id, c.face, seed, adapt);
+        const current = this.prepare(c.item_id, c.face, seed, adapt, study);
         if (JSON.stringify(current.key) !== JSON.stringify(prep.key) || JSON.stringify(current.retry) !== JSON.stringify(prep.retry))
           throw new EtudeError("this card changed while grading; show it again before answering", 409);
         const item = this.item(c.item_id);
         this.upsertItem({ ...item, fields: { ...item.fields, [field]: grade.retry.hint } });
       }
-      return { attemptId: null, grade, key: {}, wantsFeedback: false, retry: { hint: grade.retry.hint, view: this.prepare(c.item_id, c.face, seed, adapt).view } };
+      return { attemptId: null, grade, key: {}, wantsFeedback: false, retry: { hint: grade.retry.hint, view: this.prepare(c.item_id, c.face, seed, adapt, study).view } };
     }
     const stored = this.storeAnswer(answer, cardId);
     const id = Number(
@@ -2727,15 +2853,17 @@ export class Etude {
     cardId: number,
     seed: number,
     answer: unknown,
-    opts: { noAi?: boolean; asOf?: string; placement?: string | boolean } = {},
-  ): Promise<{ grade: Grade; prep: Prepared & { fields: Record<string, unknown> }; adapt: AdaptContext | null }> {
+    opts: { noAi?: boolean; asOf?: string; placement?: string | boolean; study?: StudySessionContext } = {},
+  ): Promise<{ grade: Grade; prep: Prepared & { fields: Record<string, unknown> }; adapt: AdaptContext | null; study: StudySessionContext | null }> {
     const c = this.cardWithDeck(cardId);
     const def = this.type(c.type);
     const cfg = this.configFor(c.deck);
     // The estimates as of when the card was shown, so prepare picks the same variant again.
     const asOf = opts.asOf && opts.asOf < iso(now()) ? opts.asOf : iso(now());
     const adapt = this.adaptContext(cardId, asOf, { placement: opts.placement });
-    const prep = this.prepare(c.item_id, c.face, seed, adapt);
+    const trackStudy = !!opts.study || (!!def.prepare && /\bstudy\b/.test(def.prepare));
+    const study: StudySessionContext | null = opts.study ? opts.study : trackStudy ? this.studyContext(c) : null;
+    const prep = this.prepare(c.item_id, c.face, seed, adapt, study);
     const g = def.grader;
     let grade: Grade;
     const t0 = Date.now();
@@ -2790,7 +2918,7 @@ export class Etude {
       // A quick check answered right on first sight was already known: suggest Easy.
       if (prep.adaptive.quickCheck && c.state === 0 && grade.score != null && grade.score >= cfg.autoRate.good && grade.suggested) grade.suggested = 4;
     }
-    return { grade, prep, adapt };
+    return { grade, prep, adapt, study };
   }
 
   /** Drawings go to disk next to the database, not into it. */
@@ -3944,6 +4072,57 @@ export class Etude {
       types: custom,
       items: items.map((i) => ({ id: i.id, type: i.type, deck: i.deck, tags: parse(i.tags, []), fields: parse(i.fields, {}), source: i.source, notes: i.notes, ...(i.archived ? { archived: true } : {}) })),
     };
+  }
+
+  // ----------------------------------------------------------- Quran mastery & khatma
+
+  /** Lists Khatma presets, active revision plans, Juz exam history, Surah groups, and Juz metadata. */
+  quranOverview() {
+    return listKhatmaOverview(this);
+  }
+
+  /** Creates a personal Khatma or revision plan, optionally syncing deadlines onto linked decks. */
+  createKhatmaPlan(input: CreateKhatmaInput) {
+    try {
+      return createKhatmaPlan(this, input);
+    } catch (err) {
+      throw new EtudeError((err as Error).message, 400);
+    }
+  }
+
+  /** Logs daily Quran reading/revision progress in quarters (rub') or by completed Juz. */
+  logKhatmaProgress(planId: string, opts: { rub?: number; juzCompleted?: number; date?: string; note?: string }) {
+    try {
+      return logKhatmaProgress(this, planId, opts);
+    } catch (err) {
+      const msg = (err as Error).message;
+      throw new EtudeError(msg, /unknown khatma plan/.test(msg) ? 404 : 400);
+    }
+  }
+
+  /** Rebalances a Khatma plan schedule forward from today toward a target completion date. */
+  rebalanceKhatmaPlan(planId: string, opts: { targetDate?: string; today?: string } = {}) {
+    try {
+      return rebalanceKhatmaPlan(this, planId, opts);
+    } catch (err) {
+      const msg = (err as Error).message;
+      throw new EtudeError(msg, /unknown khatma plan/.test(msg) ? 404 : 400);
+    }
+  }
+
+  /** Removes a Khatma or revision plan. */
+  deleteKhatmaPlan(planId: string) {
+    return deleteKhatmaPlan(this, planId);
+  }
+
+  /** Builds a 3-pillar interactive card exam (memorization, tajweed, tadabbur) for a Juz (1..30). */
+  startJuzExam(opts: { juz: number; perSection?: number; deck?: string; sections?: QuranTrack[]; includeFallback?: boolean }) {
+    return buildJuzExam(this, opts);
+  }
+
+  /** Evaluates and records a finished 3-pillar Juz completion exam. */
+  completeJuzExam(input: { juz: number; planId?: string; answers: { track: QuranTrack; cardId?: number; score: number }[] }) {
+    return completeJuzExam(this, input);
   }
 }
 

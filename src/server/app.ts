@@ -244,7 +244,21 @@ export function createApp(etude: Etude, opts: AppOptions = {}) {
       throw new EtudeError("request body must be JSON");
     }
   };
-  const scopeOf = (c: Context): StudyScope => ({ deck: c.req.query("deck") || undefined, query: c.req.query("q") || undefined, ahead: c.req.query("ahead") === "1" || undefined, placement: c.req.query("placement") || undefined });
+  const scopeOf = (c: Context): StudyScope => ({
+    deck: c.req.query("deck") || undefined,
+    query: c.req.query("q") || undefined,
+    ahead: c.req.query("ahead") === "1" || undefined,
+    placement: c.req.query("placement") || undefined,
+    riwayah: (c.req.query("riwayah") as any) || undefined,
+    tariq: (c.req.query("tariq") as any) || undefined,
+    badal: (c.req.query("badal") as any) || undefined,
+  });
+  const studyOf = (c: Context) => {
+    const riwayah = c.req.query("riwayah") as any;
+    const tariq = c.req.query("tariq") as any;
+    const badal = c.req.query("badal") as any;
+    return riwayah || tariq || badal ? { ...(riwayah ? { riwayah } : {}), ...(tariq ? { tariq } : {}), ...(badal ? { badal } : {}) } : undefined;
+  };
 
   syncRoutes(app, etude);
   accountRoutes(app as any, etude);
@@ -421,12 +435,13 @@ export function createApp(etude: Etude, opts: AppOptions = {}) {
   });
 
   // ------------------------------------------------------------- study
+  app.get("/api/study/profile", (c) => c.json(etude.studyProfile(scopeOf(c))));
   app.get("/api/study/counts", (c) => c.json(etude.counts(scopeOf(c))));
   app.get("/api/study/next", (c) => c.json(etude.next(scopeOf(c), { exclude: c.req.query("exclude") ? Number(c.req.query("exclude")) : undefined })));
-  app.get("/api/study/card/:cardId", (c) => c.json(etude.present(Number(c.req.param("cardId")), c.req.query("seed") ? Number(c.req.query("seed")) : undefined)));
+  app.get("/api/study/card/:cardId", (c) => c.json(etude.present(Number(c.req.param("cardId")), c.req.query("seed") ? Number(c.req.query("seed")) : undefined, { study: studyOf(c) })));
   app.post("/api/study/submit", async (c) => {
     const b = await body(c);
-    return c.json(await etude.submit(Number(b.cardId), Number(b.seed), b.answer ?? null, { practice: !!b.practice, asOf: typeof b.asOf === "string" ? b.asOf : undefined, placement: typeof b.placement === "string" ? b.placement : !!b.placement }));
+    return c.json(await etude.submit(Number(b.cardId), Number(b.seed), b.answer ?? null, { practice: !!b.practice, asOf: typeof b.asOf === "string" ? b.asOf : undefined, placement: typeof b.placement === "string" ? b.placement : !!b.placement, study: b.study && typeof b.study === "object" ? b.study : undefined }));
   });
   app.post("/api/study/feedback", async (c) => c.json(await etude.feedback(Number((await body(c)).attemptId))));
   app.post("/api/study/rate", async (c) => {
@@ -714,6 +729,28 @@ export function createApp(etude: Etude, opts: AppOptions = {}) {
     const b = await body(c);
     return c.json(await syncMediaBatches(etude, { deck: b.deck || undefined, id: b.id || undefined, force: !!b.force, all: !!b.all }));
   });
+
+  // --------------------------------------------- Quran mastery, khatma & Juz exams
+  app.get("/api/quran/overview", (c) => c.json(etude.quranOverview()));
+  app.post("/api/quran/plans", async (c) => c.json(etude.createKhatmaPlan(await body(c)), 201));
+  app.post("/api/quran/plans/:id/log", async (c) => c.json(etude.logKhatmaProgress(c.req.param("id"), await body(c))));
+  app.post("/api/quran/plans/:id/rebalance", async (c) => c.json(etude.rebalanceKhatmaPlan(c.req.param("id"), await body(c))));
+  app.delete("/api/quran/plans/:id", (c) => {
+    const deleted = etude.deleteKhatmaPlan(c.req.param("id"));
+    if (!deleted) throw new EtudeError(`unknown khatma plan "${c.req.param("id")}"`, 404);
+    return c.json({ ok: true });
+  });
+  app.post("/api/quran/exam/start", async (c) => {
+    const b = await body(c);
+    return c.json(etude.startJuzExam({
+      juz: Number(b.juz ?? 30),
+      perSection: b.perSection ? Number(b.perSection) : undefined,
+      deck: b.deck || undefined,
+      sections: Array.isArray(b.sections) ? b.sections : undefined,
+      includeFallback: b.includeFallback === undefined ? true : !!b.includeFallback,
+    }));
+  });
+  app.post("/api/quran/exam/complete", async (c) => c.json(etude.completeJuzExam(await body(c))));
   app.post("/api/market/forget", async (c) => c.json({ forgot: forgetInstall(etude, String((await body(c)).id ?? "")) }));
   app.get("/api/market/publish/status", (c) => c.json({ ...ghStatus(), repo: marketSettings(etude).repo }));
   app.post("/api/market/publish", async (c) => {

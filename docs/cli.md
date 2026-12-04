@@ -313,6 +313,14 @@ These work on every command, before or after the command words.
   - [`study answer`](#study-answer) Submit and rate in one step: grades the answer, then applies the suggested rating (or the one you give).
   - [`study undo`](#study-undo) Undo the most recent review (any card): the card returns exactly to its previous state, and the graded answer is discarded.
   - [`study watch`](#study-watch) Watch mode: the cards of a scope in order, one per item, each with an example answer and its grade. Records nothing.
+- **quran**: Personal Khatma/revision plans, Juz completion exams, and Surah groups. (`etude quran` alone runs `overview`)
+  - [`quran overview`](#quran-overview) List Khatma plans, presets, exam history, Juz boundaries, and Surah groups.
+  - [`quran groups`](#quran-groups) List curated Quran Surah groups (Hawamim, Alif-Lam-Ra, Qul, Musabbihat, etc.).
+  - [`quran plan`](#quran-plan) Create a personal Khatma or revision goal plan.
+  - [`quran log`](#quran-log) Log progress on a Khatma plan (in quarters/rub' or by finished Juz).
+  - [`quran rebalance`](#quran-rebalance) Recalculate a Khatma plan pace from today forward.
+  - [`quran delete`](#quran-delete) Delete a Khatma plan.
+  - [`quran exam`](#quran-exam) Generate a 3-pillar Juz completion card exam (memorization, tajweed, tadabbur).
 - **stats**: Statistics: overview, forecast, recall per tag, adaptive skills (`etude stats` alone runs `overview`)
   - [`stats overview`](#stats-overview) Everything the Stats page shows for a scope: card states, retention, recall, daily activity, forecast, ratings, verdicts, streak, deadline.
   - [`stats forecast`](#stats-forecast) Cards due per day for the next 30 days (overdue counts on today).
@@ -2841,6 +2849,9 @@ etude study counts [flags]
 | `--deck <NAME>` | string | Limit to this deck and its subdecks. |
 | `-q, --query <SEARCH>` | string | Limit to cards matching a search (see `Search language`). Also `--q`. |
 | `--ahead` | boolean | Study ahead: nothing has to be due. Every card in the scope, soonest due first, no daily limits; ratings are real reviews. |
+| `--riwayah <ID>` | string | Quran riwayah scope/mode: all, warsh, or hafs. |
+| `--tariq <ID>` | string | Quran tariq scope/mode: all, azraq, asbahani, shatibiyyah, or tayyibah. |
+| `--badal <LENGTH>` | string | Warsh al-Azraq Badal length preference: all, qasr, tawassut, or tul. |
 
 Output: { new, learning, learningSoon, review, doneToday, nextDue }
 
@@ -2869,9 +2880,12 @@ etude study next [flags]
 | `-q, --query <SEARCH>` | string | Limit to cards matching a search (see `Search language`). Also `--q`. |
 | `--ahead` | boolean | Study ahead: nothing has to be due. Every card in the scope, soonest due first, no daily limits; ratings are real reviews. |
 | `--placement <SESSION>` | string | Placement on an adaptive deck: only probes that find the learner's level. The value names the session (any text, e.g. today's date): use the same one for every probe and when submitting; a new name starts a fresh placement, and the latest placement is the one that counts. |
+| `--riwayah <ID>` | string | Quran riwayah scope/mode: all, warsh, or hafs. |
+| `--tariq <ID>` | string | Quran tariq scope/mode: all, azraq, asbahani, shatibiyyah, or tayyibah. |
+| `--badal <LENGTH>` | string | Warsh al-Azraq Badal length preference: all, qasr, tawassut, or tul. |
 | `--exclude <N>` | number | Card id to avoid repeating right away. |
 
-Output: { card: { cardId, itemId, face, seed, type, deck, tags, state, title, grader, view, answerFormat, intervals, asOf?, placement?: session, quickCheck? } | null, counts }
+Output: { card: { cardId, itemId, face, seed, type, deck, tags, state, title, grader, view, answerFormat, intervals, asOf?, placement?: session, quickCheck?, study? } | null, counts }
 
 ```sh
 etude study next --deck "Networks"
@@ -2900,6 +2914,9 @@ etude study card <ref> [flags]
 | --- | --- | --- |
 | `--seed <N>` | number | Variant seed. Random when omitted. |
 | `--face <VALUE>` | string | With item ids: only the card for this face. |
+| `--riwayah <ID>` | string | Quran riwayah scope/mode: all, warsh, or hafs. |
+| `--tariq <ID>` | string | Quran tariq scope/mode: all, azraq, asbahani, shatibiyyah, or tayyibah. |
+| `--badal <LENGTH>` | string | Warsh al-Azraq Badal length preference: all, qasr, tawassut, or tul. |
 
 Output: { cardId, itemId, face, seed, view, answerFormat, ... }
 
@@ -2934,6 +2951,9 @@ etude study submit <ref> [flags]
 | `--face <VALUE>` | string | With item ids: only the card for this face. |
 | `--as-of <ISO>` | string | The card's `asOf` from `study next`/`study card` (adaptive decks), so the grade matches the variant shown. |
 | `--placement <SESSION>` | string | Placement on an adaptive deck: only probes that find the learner's level. The value names the session (any text, e.g. today's date): use the same one for every probe and when submitting; a new name starts a fresh placement, and the latest placement is the one that counts. |
+| `--riwayah <ID>` | string | Quran riwayah scope/mode: all, warsh, or hafs. |
+| `--tariq <ID>` | string | Quran tariq scope/mode: all, azraq, asbahani, shatibiyyah, or tayyibah. |
+| `--badal <LENGTH>` | string | Warsh al-Azraq Badal length preference: all, qasr, tawassut, or tul. |
 
 Output: { attemptId: number | null, cardId, grade, suggested, key, wantsFeedback, retry: { hint, view } | null, feedback? }; retry means the grader asked for another try: nothing was stored and there is no key; show retry.hint and ask again with the same card and seed
 
@@ -3022,6 +3042,9 @@ etude study answer <ref> [flags]
 | `--face <VALUE>` | string | With item ids: only the card for this face. |
 | `--as-of <ISO>` | string | The card's `asOf` from `study next`/`study card` (adaptive decks), so the grade matches the variant shown. |
 | `--placement <SESSION>` | string | Placement on an adaptive deck: only probes that find the learner's level. The value names the session (any text, e.g. today's date): use the same one for every probe and when submitting; a new name starts a fresh placement, and the latest placement is the one that counts. |
+| `--riwayah <ID>` | string | Quran riwayah scope/mode: all, warsh, or hafs. |
+| `--tariq <ID>` | string | Quran tariq scope/mode: all, azraq, asbahani, shatibiyyah, or tayyibah. |
+| `--badal <LENGTH>` | string | Warsh al-Azraq Badal length preference: all, qasr, tawassut, or tul. |
 
 Output: { attemptId: number | null, grade, key, retry: { hint, view } | null, rated: { reviewId, rating, due, in } | null, needsRating? }
 
@@ -3073,6 +3096,193 @@ Output: { cards: [{ cardId, itemId, type, deck, title, seed, view, demo: { answe
 ```sh
 etude study watch --deck "Wikae Showcase"
 etude study watch --query "type:chess"
+```
+
+## quran
+
+Personal Khatma/revision plans, Juz completion exams, and Surah groups..
+
+### etude quran overview
+
+<a id="quran-overview"></a>
+
+List Khatma plans, presets, exam history, Juz boundaries, and Surah groups.
+
+```
+etude quran overview
+```
+
+*read-only*
+
+Output: { presets, plans, exams, surahGroups, juzs }
+
+```sh
+etude quran overview
+```
+
+### etude quran groups
+
+<a id="quran-groups"></a>
+
+List curated Quran Surah groups (Hawamim, Alif-Lam-Ra, Qul, Musabbihat, etc.).
+
+```
+etude quran groups
+```
+
+*read-only*
+
+Output: { groups }
+
+```sh
+etude quran groups
+```
+
+### etude quran plan
+
+<a id="quran-plan"></a>
+
+Create a personal Khatma or revision goal plan.
+
+```
+etude quran plan [flags]
+```
+
+*writes · `--dry-run`*
+
+| Flag | Type | Description |
+| --- | --- | --- |
+| `--preset <PRESET>` | string | Preset id (tathbeet_juz_amma, review_5_juz, exam_10_juz_month, full_quran_year, custom). |
+| `--title <TEXT>` | string | Plan title. |
+| `--goal <memorize\|consolidate\|review\|recite\|qiraat\|exam_prep>` | string | Goal kind. |
+| `--from-juz <N>` | number | Starting Juz (1-30). |
+| `--to-juz <N>` | number | Ending Juz (1-30). |
+| `--days <N>` | number | Duration in days. |
+| `--riwayah <hafs\|warsh\|both>` | string | Riwayah. Default `"hafs"`. |
+| `--badal <qasr\|tawassut\|tul\|all>` | string | Warsh Badal length policy. Default `"qasr"`. |
+| `--deck <DECK> (repeatable)` | string | Linked deck name (repeatable). |
+| `--sync-deadlines` | boolean | Apply the target date as an exam deadline on linked decks. |
+| `--dry-run` | boolean | Show what would change without writing anything. |
+
+Output: { id, title, dailyRubTarget, todayAssignment, ... }
+
+```sh
+etude quran plan --preset tathbeet_juz_amma
+etude quran plan --preset exam_10_juz_month --from-juz 21 --to-juz 30 --days 30
+etude quran plan --preset full_quran_year --riwayah warsh --badal tawassut
+```
+
+### etude quran log
+
+<a id="quran-log"></a>
+
+Log progress on a Khatma plan (in quarters/rub' or by finished Juz).
+
+```
+etude quran log <id> [flags]
+```
+
+*writes · `--dry-run`*
+
+| Argument | Description |
+| --- | --- |
+| `id` | Khatma plan id. |
+
+| Flag | Type | Description |
+| --- | --- | --- |
+| `--rub <N>` | number | Number of quarters (rub') completed. |
+| `--juz <N>` | number | Mark up through this Juz number completed. |
+| `--note <TEXT>` | string | Optional note. |
+| `--dry-run` | boolean | Show what would change without writing anything. |
+
+Output: { id, percent, status, pendingExamJuzs, todayAssignment }
+
+```sh
+etude quran log plan-abc --rub 2
+```
+
+### etude quran rebalance
+
+<a id="quran-rebalance"></a>
+
+Recalculate a Khatma plan pace from today forward.
+
+```
+etude quran rebalance <id> [flags]
+```
+
+*writes · `--dry-run`*
+
+| Argument | Description |
+| --- | --- |
+| `id` | Khatma plan id. |
+
+| Flag | Type | Description |
+| --- | --- | --- |
+| `--target-date <DATE>` | string | New target YYYY-MM-DD date. |
+| `--dry-run` | boolean | Show what would change without writing anything. |
+
+Output: { id, dailyRubTarget, targetDate, status }
+
+```sh
+etude quran rebalance plan-abc
+```
+
+### etude quran delete
+
+<a id="quran-delete"></a>
+
+Delete a Khatma plan.
+
+```
+etude quran delete <id> [flags]
+```
+
+*writes · `--dry-run` · needs `--yes`*
+
+| Argument | Description |
+| --- | --- |
+| `id` | Khatma plan id. |
+
+| Flag | Type | Description |
+| --- | --- | --- |
+| `-y, --yes` | boolean | Confirm a destructive operation. |
+| `--dry-run` | boolean | Show what would change without writing anything. |
+| `-y, --yes` | boolean | Confirm a destructive operation. |
+
+Output: { deleted: true }
+
+```sh
+etude quran delete plan-abc --yes
+```
+
+### etude quran exam
+
+<a id="quran-exam"></a>
+
+Generate a 3-pillar Juz completion card exam (memorization, tajweed, tadabbur).
+
+```
+etude quran exam <juz> [flags]
+```
+
+*read-only*
+
+| Argument | Description |
+| --- | --- |
+| `juz` | Juz number (1-30). |
+
+| Flag | Type | Description |
+| --- | --- | --- |
+| `--per-section <N>` | number | Cards per section (default 4). Default `4`. |
+| `--deck <DECK>` | string | Restrict cards to this deck. |
+| `--no-fallback` | boolean | Only include cards matched directly to the Juz. |
+
+Output: { examId, juz, juzNameAr, sections, totalQuestions }
+
+```sh
+etude quran exam 30
+etude quran exam 30 --per-section 5
 ```
 
 ## stats

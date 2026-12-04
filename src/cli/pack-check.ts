@@ -188,7 +188,7 @@ function checkPrepare(err: (m: string) => void, def: Json, f: Json) {
             }),
           };
         try {
-          const out = runScript<Json>(def.prepare, { params: ["fields", "face", "rng", "learner"], args: { fields: given, face, learner: sample ? sampleLearner(sample, skill) : null }, seed: 1, where: `${def.id}/prepare` });
+          const out = runScript<Json>(def.prepare, { params: ["fields", "face", "rng", "learner", "study"], args: { fields: given, face, learner: sample ? sampleLearner(sample, skill) : null, study: null }, seed: 1, where: `${def.id}/prepare` });
           if (!out || typeof out !== "object" || typeof out.view !== "object") throw new Error("prepare must return { view, key }");
         } catch (e) {
           err(`prepare fails on face ${face} ${sample ? `for ${sample.label}` : "without a learner (adaptation off)"}: ${(e as Error).message}`);
