@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.11.0](https://github.com/Sidali-Djeghbal/wikae/compare/v2.10.2...v2.11.0) (2026-12-04)
+
+
+### Features
+
+* add progressive market media batches, random study ordering, and market cover fallback ([781209a](https://github.com/Sidali-Djeghbal/wikae/commit/781209a732b9c329e6e734065867afbbb2655cac))
+* **core,cli,server:** add Khatma planner, Quran mastery APIs, and riwayah launch preferences ([28b9e44](https://github.com/Sidali-Djeghbal/wikae/commit/28b9e449b0a3e4272a27685fbc5cddb14089c212))
+* **types,runtime:** add five Quran mastery card types and external reference support ([8434722](https://github.com/Sidali-Djeghbal/wikae/commit/8434722638a80be0b101b88d52609b914548fe1b))
+* **web:** add Quran and Khatma workspace and per-launch riwayah selector ([16c22d7](https://github.com/Sidali-Djeghbal/wikae/commit/16c22d747d45a8d29d91f084f0cf6552f13de68b))
+
 ## [2.10.2](https://github.com/Sidali-Djeghbal/wikae/compare/v2.10.1...v2.10.2) (2026-11-23)
 
 
