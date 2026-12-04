@@ -1,0 +1,74 @@
+{
+  "id": "quran-tadabbur",
+  "name": "التدبر والتفسير وأسباب النزول",
+  "description": "بطاقات تفاعلية لفهم التفسير الصحيح للآيات، أسباب النزول الثابتة، والعمل بالقرآن مع روابط كتب التفسير المعتمدة.",
+  "fields": [
+    {
+      "name": "titleAr",
+      "kind": "text",
+      "description": "عنوان مختصر يظهر في قوائم البطاقات"
+    },
+    {
+      "name": "mode",
+      "kind": "text",
+      "default": "tafsir",
+      "description": "النمط: tafsir (الفهم الصحيح) أو sabab_nuzul (أسباب النزول) أو tadabbur_reflection (التدبر والعمل)"
+    },
+    {
+      "name": "surah",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "ayah",
+      "kind": "number"
+    },
+    {
+      "name": "ayahText",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "focusPhrase",
+      "kind": "text",
+      "description": "مقطع محوري يُميَّز لونياً داخل الآية"
+    },
+    {
+      "name": "prompt",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "options",
+      "kind": "json",
+      "required": true,
+      "private": true,
+      "description": "مصفوفة خيارات [{ text, correct, why? }] (أو نصوص مع اعتبار الأول صحيحاً)"
+    },
+    {
+      "name": "explanation",
+      "kind": "markdown",
+      "private": true
+    },
+    {
+      "name": "tadabburPoint",
+      "kind": "text",
+      "private": true
+    },
+    {
+      "name": "sourceBook",
+      "kind": "text",
+      "private": true
+    },
+    {
+      "name": "tafsirLinks",
+      "kind": "json",
+      "private": true
+    }
+  ],
+  "titleField": "titleAr",
+  "grader": {
+    "kind": "script"
+  }
+}
+

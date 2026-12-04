@@ -1,0 +1,75 @@
+{
+  "id": "quran-context",
+  "name": "المراجعة بالربط والسياق",
+  "description": "استحضار الآية السابقة واللاحقة، والموضوع العام للمقطع، ووجه ارتباط الآية بما قبلها وسبب الانتقال الموضوعي، مع روابط كتب التفسير.",
+  "fields": [
+    {
+      "name": "titleAr",
+      "kind": "text",
+      "description": "عنوان مختصر يظهر في قائمة البطاقات"
+    },
+    {
+      "name": "mode",
+      "kind": "text",
+      "required": true,
+      "default": "next_ayah",
+      "description": "prev_ayah | next_ayah | passage_theme | link_before | topic_transition"
+    },
+    {
+      "name": "surah",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "ayah",
+      "kind": "number",
+      "required": true
+    },
+    {
+      "name": "anchorText",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "prevText",
+      "kind": "text",
+      "private": true
+    },
+    {
+      "name": "nextText",
+      "kind": "text",
+      "private": true
+    },
+    {
+      "name": "prompt",
+      "kind": "text"
+    },
+    {
+      "name": "options",
+      "kind": "json",
+      "required": true,
+      "private": true,
+      "description": "[{ id?, text, correct, why? }]"
+    },
+    {
+      "name": "passageTopic",
+      "kind": "text",
+      "private": true
+    },
+    {
+      "name": "connectionExplanation",
+      "kind": "markdown",
+      "private": true
+    },
+    {
+      "name": "tafsirLinks",
+      "kind": "json",
+      "private": true
+    }
+  ],
+  "titleField": "titleAr",
+  "grader": {
+    "kind": "script"
+  }
+}
+

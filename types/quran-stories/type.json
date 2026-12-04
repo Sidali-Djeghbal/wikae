@@ -1,0 +1,69 @@
+{
+  "id": "quran-stories",
+  "name": "قصص الأنبياء ومقارنتها عبر السور",
+  "description": "استيعاب تكرار قصة النبي في القرآن الكريم ومواضعها، وما تنفرد وتتميز به كل سورة في عرض القصة عن السور الأخرى.",
+  "fields": [
+    {
+      "name": "titleAr",
+      "kind": "text",
+      "description": "عنوان مختصر يظهر في القائمة"
+    },
+    {
+      "name": "mode",
+      "kind": "text",
+      "default": "distinctive_focus",
+      "description": "distinctive_focus (بماذا تميزت السورة) | frequency (عدد مرات الذكر والمواضع)"
+    },
+    {
+      "name": "prophetAr",
+      "kind": "text",
+      "required": true,
+      "description": "اسم النبي أو القصة، مثل: موسى عليه السلام"
+    },
+    {
+      "name": "surah",
+      "kind": "text",
+      "description": "السورة محور السؤال (اختياري في نمط التكرار العام)"
+    },
+    {
+      "name": "totalMentions",
+      "kind": "text",
+      "private": true,
+      "description": "إحصاء موثق: مثلاً ١٣٦ مرة في ٣٤ سورة"
+    },
+    {
+      "name": "prompt",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "options",
+      "kind": "json",
+      "required": true,
+      "private": true,
+      "description": "[{ id?, text, correct, why? }]"
+    },
+    {
+      "name": "surahComparisons",
+      "kind": "json",
+      "private": true,
+      "description": "مقارنة السور: [{ surah, angle, keyAyah? }]"
+    },
+    {
+      "name": "tiers",
+      "kind": "json",
+      "private": true,
+      "description": "أسئلة متكيفة ديناميكياً حسب تقييم المستخدم الأخير: { again?: {...}, hard?: {...}, good?: {...}, easy?: {...} }"
+    },
+    {
+      "name": "summary",
+      "kind": "markdown",
+      "private": true
+    }
+  ],
+  "titleField": "titleAr",
+  "grader": {
+    "kind": "script"
+  }
+}
+

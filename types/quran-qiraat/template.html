@@ -1,0 +1,40 @@
+<div class="qiraat-card" dir="rtl">
+  <header class="qhead">
+    <div class="badges-row">
+      <span class="qbadge" id="riwayah-badge"></span>
+      <span class="qbadge subtle" id="mode-badge"></span>
+      <span class="qbadge subtle hidden" id="session-badge"></span>
+    </div>
+    <span class="qref" id="verse-ref"></span>
+  </header>
+
+  <section class="badal-bar hidden" id="badal-bar" role="group" aria-label="ضبط مقدار البدل">
+    <span class="badal-title">ضبط البدل:</span>
+    <div class="badal-pills" id="badal-pills"></div>
+    <div class="badal-note hidden" id="badal-note"></div>
+  </section>
+
+  <section class="mushaf-box">
+    <div class="quran-verse" id="verse-box"></div>
+  </section>
+
+  <h2 class="qprompt" id="prompt-text"></h2>
+  <p class="multi-hint hidden" id="multi-hint">يمكنك اختيار أكثر من وجه واحد — حدد جميع الأوجه الجائزة ثم تحقق.</p>
+
+  <div class="awjuh-list" id="options-list" role="group"></div>
+
+  <section class="reveal-card hidden only-result" id="reveal-box">
+    <div class="reveal-title">البيان والتحرير العلمي</div>
+    <div class="reveal-body" id="explanation-body"></div>
+    <div class="matrix-wrap hidden" id="matrix-wrap">
+      <div class="matrix-title">المقارنة بين الروايات والطرق (ورش وحفص)</div>
+      <table class="matrix-table">
+        <thead>
+          <tr><th>الرواية</th><th>الطريق</th><th>الأداء والوجه</th><th>ملاحظة التحرير</th></tr>
+        </thead>
+        <tbody id="matrix-body"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+

@@ -1,0 +1,45 @@
+@font-face {
+  font-family: 'Amiri Quran';
+  src: url('fonts/AmiriQuran-Regular.woff2') format('woff2'), local('Amiri Quran'), local('Amiri');
+  font-display: swap;
+}
+.qiraat-card { display: flex; flex-direction: column; gap: 0.95rem; width: 100%; direction: rtl; text-align: right; color: var(--foreground); }
+.qhead { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
+.badges-row { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.qbadge { padding: 0.25rem 0.7rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; background: color-mix(in oklab, var(--highlight) 14%, transparent); color: var(--highlight); border: 1px solid color-mix(in oklab, var(--highlight) 35%, transparent); }
+.qbadge.subtle { background: color-mix(in oklab, var(--muted) 75%, transparent); color: var(--foreground); border-color: var(--border); }
+.qref { font-size: 0.85rem; color: var(--muted-foreground); }
+.badal-bar { display: flex; flex-direction: column; gap: 0.45rem; padding: 0.65rem 0.85rem; border-radius: calc(var(--radius) - 2px); border: 1px solid var(--border); background: color-mix(in oklab, var(--muted) 40%, var(--card)); }
+.badal-pills { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.badal-title { font-size: 0.8rem; font-weight: 600; color: var(--muted-foreground); }
+.bpill { padding: 0.28rem 0.65rem; border-radius: 999px; font-size: 0.8rem; border: 1px solid var(--border); background: var(--card); color: var(--foreground); cursor: pointer; }
+.bpill.active { border-color: var(--highlight); background: color-mix(in oklab, var(--highlight) 16%, var(--card)); color: var(--highlight); font-weight: 600; }
+.badal-note { font-size: 0.83rem; color: var(--muted-foreground); line-height: 1.5; }
+.mushaf-box { padding: 1.1rem 1.25rem; border-radius: var(--radius); border: 1px solid var(--border); background: color-mix(in oklab, var(--card) 92%, var(--highlight) 3%); }
+.quran-verse { font-family: 'Amiri Quran', 'Amiri', 'Noto Naskh Arabic', serif; font-size: 1.55rem; line-height: 2.25; text-align: center; }
+.khilaf-word { color: var(--highlight); background: color-mix(in oklab, var(--highlight) 14%, transparent); padding: 0 0.28rem; border-radius: 0.35rem; }
+.qprompt { font-size: 1rem; font-weight: 600; margin: 0; }
+.multi-hint { margin: -0.45rem 0 0; font-size: 0.82rem; color: var(--muted-foreground); }
+.awjuh-list { display: flex; flex-direction: column; gap: 0.55rem; }
+.wajh-btn { width: 100%; text-align: right; padding: 0.78rem 0.95rem; border-radius: calc(var(--radius) - 2px); border: 1px solid var(--border); background: var(--card); color: var(--foreground); cursor: pointer; display: flex; flex-direction: column; gap: 0.3rem; transition: border-color 0.15s, background 0.15s; }
+.wajh-btn:hover:not(:disabled) { border-color: var(--highlight); background: color-mix(in oklab, var(--highlight) 6%, var(--card)); }
+.wajh-btn.selected { border-color: var(--highlight); background: color-mix(in oklab, var(--highlight) 14%, var(--card)); }
+.wajh-btn.badal-dim { opacity: 0.62; }
+.wajh-btn.permissible { border-color: var(--success); background: color-mix(in oklab, var(--success) 13%, var(--card)); }
+.wajh-btn.forbidden-picked { border-color: var(--danger); background: color-mix(in oklab, var(--danger) 12%, var(--card)); }
+.wajh-top { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; font-size: 0.94rem; font-weight: 500; }
+.wajh-detail { font-size: 0.83rem; color: var(--muted-foreground); }
+.wajh-status { font-size: 0.75rem; font-weight: 700; padding: 0.15rem 0.55rem; border-radius: 999px; }
+.wajh-status.ok { background: color-mix(in oklab, var(--success) 18%, transparent); color: var(--success); }
+.wajh-status.no { background: color-mix(in oklab, var(--danger) 18%, transparent); color: var(--danger); }
+.reveal-card { padding: 1rem 1.1rem; border-radius: var(--radius); border: 1px solid var(--border); background: color-mix(in oklab, var(--muted) 45%, var(--card)); display: flex; flex-direction: column; gap: 0.75rem; }
+.reveal-title { font-size: 0.86rem; font-weight: 700; color: var(--highlight); }
+.reveal-body { font-size: 0.92rem; line-height: 1.7; }
+.matrix-wrap { overflow-x: auto; border-top: 1px solid var(--border); padding-top: 0.65rem; }
+.matrix-title { font-size: 0.84rem; font-weight: 600; margin-bottom: 0.45rem; }
+.matrix-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+.matrix-table th, .matrix-table td { border: 1px solid var(--border); padding: 0.45rem 0.6rem; text-align: right; }
+.matrix-table th { background: color-mix(in oklab, var(--muted) 75%, transparent); font-weight: 600; }
+.matrix-table tr.active-row td { background: color-mix(in oklab, var(--highlight) 12%, transparent); font-weight: 600; }
+.hidden { display: none !important; }
+

@@ -1,0 +1,88 @@
+{
+  "id": "quran-qiraat",
+  "name": "القراءات والتحريرات (ورش وحفص)",
+  "description": "بطاقات تفاعلية لتحريرات الأوجه الجائزة وضبط قصر البدل وتوسطه وطوله والمقارنة بين ورش عن نافع وحفص عن عاصم بطرقهما.",
+  "fields": [
+    {
+      "name": "titleAr",
+      "kind": "text",
+      "description": "عنوان البطاقة في القائمة"
+    },
+    {
+      "name": "mode",
+      "kind": "text",
+      "default": "tahrirat",
+      "description": "النمط: tahrirat (الأوجه الجائزة وضبط البدل) أو riwayah_compare (الضبط بين الروايات والطرق)"
+    },
+    {
+      "name": "riwayah",
+      "kind": "text",
+      "required": true,
+      "default": "ورش عن نافع (الأزرق)",
+      "description": "الرواية والطريق المستهدف"
+    },
+    {
+      "name": "applicableTuruq",
+      "kind": "list",
+      "description": "معرّفات الطرق المتوافقة: azraq | asbahani | shatibiyyah | tayyibah | all"
+    },
+    {
+      "name": "surah",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "ayah",
+      "kind": "number"
+    },
+    {
+      "name": "ayahText",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "khilafWords",
+      "kind": "list",
+      "description": "كلمات التحرير أو موضع الخلاف لتمييزها داخل الآية"
+    },
+    {
+      "name": "badalTarget",
+      "kind": "text",
+      "default": "all",
+      "description": "ضبط البدل: qasr (قصر ٢) | tawassut (توسط ٤) | tul (طول ٦) | all (جميع الأوجه)"
+    },
+    {
+      "name": "badalRules",
+      "kind": "json",
+      "description": "توضيح أثر البدل: [{ level: 'qasr'|'tawassut'|'tul', label, note }]"
+    },
+    {
+      "name": "prompt",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "awjuhOptions",
+      "kind": "json",
+      "required": true,
+      "private": true,
+      "description": "[{ id?, label, detail?, permissible: boolean, badal?, reason? }]"
+    },
+    {
+      "name": "comparisonMatrix",
+      "kind": "json",
+      "private": true,
+      "description": "جدول المقارنة بين الروايات والطرق: [{ riwayah, tariq, reading, note? }]"
+    },
+    {
+      "name": "explanation",
+      "kind": "markdown",
+      "private": true
+    }
+  ],
+  "titleField": "titleAr",
+  "grader": {
+    "kind": "script"
+  }
+}
+

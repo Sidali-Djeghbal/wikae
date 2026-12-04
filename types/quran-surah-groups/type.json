@@ -1,0 +1,52 @@
+{
+  "id": "quran-surah-groups",
+  "name": "مجموعات السور المترابطة",
+  "description": "تصنيف وترتيب مجموعات السور المتشابهة في الفواتح أو المقاصد مثل الحواميم وذوات الر وذوات قل والمسبحات.",
+  "fields": [
+    {
+      "name": "titleAr",
+      "kind": "text",
+      "description": "عنوان البطاقة في القائمة"
+    },
+    {
+      "name": "mode",
+      "kind": "text",
+      "default": "classify",
+      "description": "classify (تصنيف وتمييز المجموعة) | order (ترتيب سور المجموعة حسب المصحف)"
+    },
+    {
+      "name": "groupName",
+      "kind": "text",
+      "required": true,
+      "description": "اسم المجموعة مثل: السور الحواميم"
+    },
+    {
+      "name": "prompt",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "surahs",
+      "kind": "list",
+      "required": true,
+      "description": "أسماء السور في المجموعة بالترتيب المصحفي"
+    },
+    {
+      "name": "options",
+      "kind": "json",
+      "private": true,
+      "description": "في نمط classify: [{ id?, text, correct, why? }]"
+    },
+    {
+      "name": "themeNote",
+      "kind": "markdown",
+      "private": true,
+      "description": "الرابط الموضوعي وخصائص المجموعة"
+    }
+  ],
+  "titleField": "titleAr",
+  "grader": {
+    "kind": "script"
+  }
+}
+

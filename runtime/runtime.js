@@ -153,6 +153,11 @@ function createApi(init, assets = { type: "", files: {} }) {
       setScreenVar(api.screen.height);
       for (const fn of screenHandlers) fn(api.screen);
     },
+    /** Opens a validated external HTTPS reference link (e.g. a tafsir book) in a new tab. */
+    openUrl(url) {
+      const s = String(url ?? "").trim();
+      if (/^https:\/\//i.test(s)) send("open-url", { url: s });
+    },
     /** Shortcut helpers. */
     $(sel) {
       return api.root.querySelector(sel);
