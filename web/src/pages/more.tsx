@@ -1,7 +1,7 @@
 // Phone only: the fifth tab. The places you visit less (card types, the Market, Settings) plus the
 // import and the update, so the tab bar can stay at four tabs and the ε.
 import { useEffect } from "react";
-import { Blocks, ChevronRight, CircleArrowUp, Globe, Settings, Store } from "lucide-react";
+import { Blocks, BookOpen, ChevronRight, CircleArrowUp, Globe, Settings, Store } from "lucide-react";
 import { navigate } from "@/lib/router";
 import { usePhone } from "@/lib/phone";
 import { PhoneTitle } from "@/components/phone-shell";
@@ -19,6 +19,7 @@ export function MorePage() {
   }, [phone]);
   const { st, behind } = useUpdater();
   const rows = [
+    { icon: BookOpen, label: t("Quran Mastery"), sub: t("Personal Khatma, Juz exams & Surah groups"), to: "/quran" },
     { icon: Blocks, label: t("Card types"), sub: t("The kinds of cards, and their code"), to: "/types" },
     { icon: Store, label: t("Market"), sub: t("Shared decks, themes and types"), to: "/market" },
     { icon: Settings, label: t("Settings"), sub: behind ? t("An update is ready") : t("AI grading, appearance, data"), to: "/settings", dot: behind > 0 },

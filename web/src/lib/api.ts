@@ -1,5 +1,6 @@
 // Typed client for the Etude API.
 import { apiToken, etudeFetch } from "./transport";
+import type { QuranRiwayahId, QuranTariqId, StudySessionContext, WarshBadalLength } from "./quran-meta";
 
 export type Rating = 1 | 2 | 3 | 4;
 export type Verdict = "correct" | "partial" | "incorrect" | "ungraded";
@@ -202,6 +203,7 @@ export interface StudyCard {
   /** The placement session this card was shown for. */
   placement?: string;
   quickCheck?: boolean;
+  study?: StudySessionContext;
 }
 
 export interface FieldSpec {
@@ -469,6 +471,17 @@ export interface Scope {
   ahead?: boolean;
   /** Placement on an adaptive deck, by session: only probes that find the learner's level. */
   placement?: string;
+  riwayah?: QuranRiwayahId;
+  tariq?: QuranTariqId;
+  badal?: WarshBadalLength;
+}
+
+export interface StudyScopeProfile {
+  riwayahSensitive: boolean;
+  totalCards: number;
+  byOption: Record<string, number>;
+  hasQiraat: boolean;
+  hasTajweed: boolean;
 }
 
 export interface OptimizeResult {
@@ -544,11 +557,13 @@ export const api = {
   buryCards: (cardIds: number[], note: boolean) => call<{ count: number; cardIds: number[] }>("POST", "/api/cards-bulk", { action: note ? "bury-note" : "bury", cardIds }),
   suspendCards: (cardIds: number[], note: boolean) => call<{ count: number; cardIds: number[] }>("POST", "/api/cards-bulk", { action: note ? "suspend-note" : "suspend", cardIds }),
 
-  counts: (s: Scope) => call<Counts>("GET", `/api/study/counts${qs({ deck: s.deck, q: s.q, ahead: s.ahead ? 1 : undefined })}`),
+  studyProfile: (s: Scope) => call<StudyScopeProfile>("GET", `/api/study/profile${qs({ deck: s.deck, q: s.q, ahead: s.ahead ? 1 : undefined })}`),
+  counts: (s: Scope) => call<Counts>("GET", `/api/study/counts${qs({ deck: s.deck, q: s.q, ahead: s.ahead ? 1 : undefined, riwayah: s.riwayah, tariq: s.tariq, badal: s.badal })}`),
   next: (s: Scope, exclude?: number) =>
-    call<{ card: StudyCard | null; counts: Counts }>("GET", `/api/study/next${qs({ deck: s.deck, q: s.q, ahead: s.ahead ? 1 : undefined, placement: s.placement || undefined, exclude })}`),
-  card: (cardId: number, seed?: number) => call<StudyCard>("GET", `/api/study/card/${cardId}${qs({ seed })}`),
-  submit: (card: Pick<StudyCard, "cardId" | "seed" | "asOf" | "placement">, answer: unknown, practice = false) =>
+    call<{ card: StudyCard | null; counts: Counts }>("GET", `/api/study/next${qs({ deck: s.deck, q: s.q, ahead: s.ahead ? 1 : undefined, placement: s.placement || undefined, riwayah: s.riwayah, tariq: s.tariq, badal: s.badal, exclude })}`),
+  card: (cardId: number, seed?: number, study?: { riwayah?: QuranRiwayahId; tariq?: QuranTariqId; badal?: WarshBadalLength }) =>
+    call<StudyCard>("GET", `/api/study/card/${cardId}${qs({ seed, riwayah: study?.riwayah, tariq: study?.tariq, badal: study?.badal })}`),
+  submit: (card: Pick<StudyCard, "cardId" | "seed" | "asOf" | "placement" | "study">, answer: unknown, practice = false) =>
     call<{ attemptId: number | null; grade: Grade; key: Record<string, unknown>; wantsFeedback: boolean; retry: { hint: string; view: Record<string, unknown> } | null }>("POST", "/api/study/submit", {
       cardId: card.cardId,
       seed: card.seed,
@@ -556,6 +571,7 @@ export const api = {
       practice,
       asOf: card.asOf,
       placement: card.placement,
+      study: card.study,
     }),
   feedback: (attemptId: number) => call<{ feedback: string; model?: string; ms?: number }>("POST", "/api/study/feedback", { attemptId }),
   rate: (cardId: number, rating: Rating | 0, opts: { attemptId?: number; durationMs?: number; practice?: boolean } = {}) =>
@@ -619,7 +635,122 @@ export const api = {
   marketForget: (id: string) => call<{ forgot: boolean }>("POST", "/api/market/forget", { id }),
   publishStatus: () => call<{ ok: boolean; login?: string; reason?: string; repo: string }>("GET", "/api/market/publish/status"),
   publish: (input: PublishInput & { dryRun?: boolean; full?: boolean }) => call<PublishResult>("POST", "/api/market/publish", input),
+
+  quranOverview: () => call<QuranOverview>("GET", "/api/quran/overview"),
+  createKhatmaPlan: (input: CreateKhatmaInput) => call<KhatmaPlanProgress>("POST", "/api/quran/plans", input),
+  logKhatmaProgress: (id: string, input: { rub?: number; juzCompleted?: number; date?: string; note?: string }) =>
+    call<KhatmaPlanProgress>("POST", `/api/quran/plans/${encodeURIComponent(id)}/log`, input),
+  rebalanceKhatmaPlan: (id: string, input: { targetDate?: string } = {}) =>
+    call<KhatmaPlanProgress>("POST", `/api/quran/plans/${encodeURIComponent(id)}/rebalance`, input),
+  deleteKhatmaPlan: (id: string) => call<{ ok: boolean }>("DELETE", `/api/quran/plans/${encodeURIComponent(id)}`),
+  startJuzExam: (input: { juz: number; perSection?: number; deck?: string; sections?: QuranTrack[]; includeFallback?: boolean }) =>
+    call<JuzExamSession>("POST", "/api/quran/exam/start", input),
+  completeJuzExam: (input: { juz: number; planId?: string; answers: { track: QuranTrack; cardId?: number; score: number }[] }) =>
+    call<JuzExamRecord>("POST", "/api/quran/exam/complete", input),
 };
+
+export type QuranTrack = "memorization" | "tajweed" | "tadabbur";
+export type KhatmaPresetId = "tathbeet_juz_amma" | "review_5_juz" | "exam_10_juz_month" | "full_quran_year" | "custom";
+export type KhatmaGoalKind = "memorize" | "consolidate" | "review" | "recite" | "qiraat" | "exam_prep";
+export type QiraatRiwayah = "hafs" | "warsh" | "both";
+export type WarshBadalMode = "qasr" | "tawassut" | "tul" | "all";
+
+export interface KhatmaPresetSpec {
+  id: Exclude<KhatmaPresetId, "custom">;
+  titleAr: string;
+  titleEn: string;
+  subtitleAr: string;
+  goalKind: KhatmaGoalKind;
+  fromJuz: number;
+  toJuz: number;
+  durationDays: number;
+}
+
+export interface CreateKhatmaInput {
+  presetId?: KhatmaPresetId;
+  title?: string;
+  goalKind?: KhatmaGoalKind;
+  fromJuz?: number;
+  toJuz?: number;
+  riwayah?: QiraatRiwayah;
+  warshBadal?: WarshBadalMode;
+  durationDays?: number;
+  startDate?: string;
+  targetDate?: string;
+  linkedDecks?: string[];
+  syncDeckDeadlines?: boolean;
+}
+
+export interface KhatmaPlanProgress {
+  id: string;
+  title: string;
+  presetId: KhatmaPresetId;
+  goalKind: KhatmaGoalKind;
+  fromJuz: number;
+  toJuz: number;
+  riwayah: QiraatRiwayah;
+  warshBadal: WarshBadalMode;
+  startDate: string;
+  targetDate: string;
+  linkedDecks: string[];
+  completedRub: number;
+  totalJuz: number;
+  totalRub: number;
+  totalPages: number;
+  remainingRub: number;
+  percent: number;
+  daysTotal: number;
+  daysElapsed: number;
+  daysRemaining: number;
+  dailyRubTarget: number;
+  dailyPagesTarget: number;
+  expectedRubByToday: number;
+  varianceRub: number;
+  status: "completed" | "ahead" | "on_track" | "behind";
+  streakDays: number;
+  completedJuzs: number[];
+  pendingExamJuzs: number[];
+  todayAssignment: { labelAr: string; pagesApprox: number; rubCount: number } | null;
+}
+
+export interface JuzExamQuestion {
+  track: QuranTrack;
+  trackLabelAr: string;
+  exactJuzMatch: boolean;
+  surah: number | null;
+  card: StudyCard;
+}
+
+export interface JuzExamSession {
+  examId: string;
+  juz: number;
+  juzNameAr: string;
+  createdAt: string;
+  sections: { track: QuranTrack; titleAr: string; titleEn: string; exactCount: number; questions: JuzExamQuestion[] }[];
+  totalQuestions: number;
+}
+
+export interface JuzExamRecord {
+  id: string;
+  juz: number;
+  juzNameAr: string;
+  planId?: string;
+  completedAt: string;
+  totalQuestions: number;
+  overallPercent: number;
+  verdictAr: string;
+  passed: boolean;
+  sections: { track: QuranTrack; titleAr: string; total: number; answered: number; score: number; percent: number; passed: boolean }[];
+  weakestTrack: QuranTrack | null;
+}
+
+export interface QuranOverview {
+  presets: KhatmaPresetSpec[];
+  plans: KhatmaPlanProgress[];
+  exams: JuzExamRecord[];
+  surahGroups: { id: string; nameAr: string; nameEn: string; subtitleAr: string; descriptionAr: string; surahs: number[]; highlightTagAr: string }[];
+  juzs: { number: number; nameAr: string; startSurah: number; startAyah: number; endSurah: number; endAyah: number; startPage: number; endPage: number; pagesCount: number; surahs: number[] }[];
+}
 
 export interface UpdateCommit {
   sha: string;

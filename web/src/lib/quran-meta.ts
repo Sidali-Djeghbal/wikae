@@ -1,17 +1,33 @@
-export const SURAH_NAMES = [
-  "الفاتحة","البقرة","آل عمران","النساء","المائدة","الأنعام","الأعراف","الأنفال","التوبة","يونس",
-  "هود","يوسف","الرعد","إبراهيم","الحجر","النحل","الإسراء","الكهف","مريم","طه",
-  "الأنبياء","الحج","المؤمنون","النور","الفرقان","الشعراء","النمل","القصص","العنكبوت","الروم",
-  "لقمان","السجدة","الأحزاب","سبأ","فاطر","يس","الصافات","ص","الزمر","غافر",
-  "فصلت","الشورى","الزخرف","الدخان","الجاثية","الأحقاف","محمد","الفتح","الحجرات","ق",
-  "الذاريات","الطور","النجم","القمر","الرحمن","الواقعة","الحديد","المجادلة","الحشر","الممتحنة",
-  "الصف","الجمعة","المنافقون","التغابن","الطلاق","التحريم","الملك","القلم","الحاقة","المعارج",
-  "نوح","الجن","المزمل","المدثر","القيامة","الإنسان","المرسلات","النبأ","النازعات","عبس",
-  "التكوير","الانفطار","المطففين","الانشقاق","البروج","الطارق","الأعلى","الغاشية","الفجر","البلد",
-  "الشمس","الليل","الضحى","الشرح","التين","العلق","القدر","البينة","الزلزلة","العاديات",
-  "القارعة","التكاثر","العصر","الهمزة","الفيل","قريش","الماعون","الكوثر","الكافرون","النصر",
-  "المسد","الإخلاص","الفلق","الناس"
-];
+export {
+  SURAH_NAMES,
+  SURAHS,
+  JUZS,
+  JUZ_NAMES_AR,
+  RUB_STARTS,
+  SURAH_GROUPS,
+  findSurah,
+  juzForAyah,
+  pageForAyah,
+  surahGroupsFor,
+  safeHttpsUrl,
+  buildTafsirLinks,
+  QURAN_RIWAYAHS,
+  QURAN_TURUQ,
+  WARSH_BADAL_OPTIONS,
+  formatRiwayahLabel,
+  type QuranTrack,
+  type QuranRiwayahId,
+  type QuranTariqId,
+  type WarshBadalLength,
+  type StudySessionContext,
+  type RiwayahTariqOption,
+  type SurahMeta,
+  type JuzMeta,
+  type SurahGroupDef,
+  type TafsirLink,
+} from "../../../src/core/quran.ts";
+
+import { SURAH_NAMES } from "../../../src/core/quran.ts";
 
 export function getSurahName(surahNumber: number): string {
   if (surahNumber >= 1 && surahNumber <= 114) {
@@ -19,4 +35,3 @@ export function getSurahName(surahNumber: number): string {
   }
   return `سورة ${surahNumber}`;
 }
-

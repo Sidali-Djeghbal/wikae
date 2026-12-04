@@ -198,6 +198,13 @@ export const CardFrame = forwardRef<CardFrameHandle, Props>(function CardFrame(p
         case "error":
           p.onError?.(String(msg.message));
           break;
+        case "open-url": {
+          try {
+            const u = new URL(String(msg.url ?? ""));
+            if (u.protocol === "https:") window.open(u.href, "_blank", "noopener,noreferrer");
+          } catch {}
+          break;
+        }
         case "get": {
           // Local mode only: the frame wants the bytes of a media file or a type asset.
           const req = msg.req;

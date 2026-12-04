@@ -1,6 +1,6 @@
 import { autoSync } from "@/lib/sync";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowLeftToLine, ChevronLeft, Plus, X as XIcon, FastForward, CornerDownLeft, Dices, EyeOff, Loader2, Maximize2, MessageSquareText, Minimize2, MoreHorizontal, Pause, Pencil, RotateCcw, Undo2 } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, ArrowLeftToLine, BookOpen, Check, ChevronLeft, Plus, X as XIcon, FastForward, CornerDownLeft, Dices, EyeOff, Loader2, Maximize2, MessageSquareText, Minimize2, MoreHorizontal, Pause, Pencil, RotateCcw, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -9,7 +9,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { CardFrame, type CardFrameHandle, type CardResult } from "@/components/card-frame";
 import { AnswerRetry } from "@/components/answer-retry";
 import { Markdown } from "@/components/markdown";
-import { api, humanInterval, relative, RATING_LABEL, type Counts, type LearnerSummary, type Rating, type Scope, type StudyCard } from "@/lib/api";
+import { api, humanInterval, relative, RATING_LABEL, type Counts, type LearnerSummary, type Rating, type Scope, type StudyCard, type StudyScopeProfile } from "@/lib/api";
+import { formatRiwayahLabel, QURAN_RIWAYAHS, QURAN_TURUQ, WARSH_BADAL_OPTIONS, type QuranRiwayahId, type QuranTariqId, type WarshBadalLength } from "@/lib/quran-meta";
 import { cn } from "@/lib/utils";
 import { navigate } from "@/lib/router";
 import { usePhone } from "@/lib/phone";
@@ -40,12 +41,27 @@ const VERDICT_TEXT: Record<string, { label: string; cls: string }> = {
 };
 
 export function StudyPage({ scope, title, startCard }: { scope: Scope; title: string; startCard?: number }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const [card, setCard] = useState<StudyCard | null>(null);
   const [counts, setCounts] = useState<Counts | null>(null);
   const [phase, setPhase] = useState<Phase>("loading");
   const phaseRef = useRef<Phase>("loading");
   phaseRef.current = phase;
+  const [profile, setProfile] = useState<StudyScopeProfile | null>(null);
+  const [sessionStudy, setSessionStudy] = useState<{ riwayah: QuranRiwayahId; tariq: QuranTariqId; badal: WarshBadalLength } | null>(() =>
+    scope.riwayah
+      ? {
+          riwayah: scope.riwayah,
+          tariq: scope.tariq ?? (scope.riwayah === "warsh" ? "azraq" : scope.riwayah === "hafs" ? "shatibiyyah" : "all"),
+          badal: scope.badal ?? "all",
+        }
+      : null,
+  );
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const effectiveScope: Scope = useMemo(
+    () => ({ ...scope, ...(sessionStudy ?? {}) }),
+    [scope.deck, scope.q, scope.ahead, scope.placement, sessionStudy],
+  );
   const [result, setResult] = useState<CardResult | null>(null);
   const [retry, setRetry] = useState<{ hint: string; count: number } | null>(null);
   const [attemptId, setAttemptId] = useState<number | null>(null);
@@ -89,8 +105,12 @@ export function StudyPage({ scope, title, startCard }: { scope: Scope; title: st
               })
             : t("Downloaded {count} new offline audio clips", { count: added }),
         );
-        const freshCounts = await api.counts(scope).catch(() => null);
+        const freshCounts = await api.counts(effectiveScope).catch(() => null);
         if (freshCounts) setCounts(freshCounts);
+        if (!sessionStudy) {
+          const prof = await api.studyProfile(scope).catch(() => null);
+          if (prof) setProfile(prof);
+        }
         return true;
       }
       return false;
@@ -99,13 +119,14 @@ export function StudyPage({ scope, title, startCard }: { scope: Scope; title: st
     } finally {
       batchSyncing.current = false;
     }
-  }, [scope.deck, scope.q, scope.ahead, scope.placement]);
+  }, [effectiveScope, sessionStudy]);
 
   useEffect(() => {
     if (phase === "result") setTimeout(() => resultRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }), 60);
   }, [phase, feedback?.text]);
 
-  const load = useCallback(async (exclude?: number) => {
+  const load = useCallback(async (exclude?: number, overrideStudy?: { riwayah: QuranRiwayahId; tariq: QuranTariqId; badal: WarshBadalLength }) => {
+    const activeScope: Scope = overrideStudy ? { ...scope, ...overrideStudy } : effectiveScope;
     setPhase("loading");
     setResult(null);
     setRetry(null);
@@ -113,7 +134,7 @@ export function StudyPage({ scope, title, startCard }: { scope: Scope; title: st
     setFeedback(null);
     setReady(true);
     try {
-      const r = await api.next(scope, exclude);
+      const r = await api.next(activeScope, exclude);
       setCounts(r.counts);
       setCard(r.card);
       setPractice(false);
@@ -122,26 +143,60 @@ export function StudyPage({ scope, title, startCard }: { scope: Scope; title: st
     } catch (e) {
       toast.error((e as Error).message);
     }
-  }, [scope.deck, scope.q, scope.ahead]);
+  }, [effectiveScope]);
 
+  const initRef = useRef(false);
   useEffect(() => {
-    if (!startCard) {
-      load();
+    if (startCard) {
+      Promise.all([api.card(startCard, undefined, sessionStudy ?? undefined), api.counts(effectiveScope), api.studyProfile(scope).catch(() => null)])
+        .then(([c, cnt, prof]) => {
+          setCard(c);
+          setCounts(cnt);
+          if (prof) setProfile(prof);
+          setPhase("answer");
+          shownAt.current = Date.now();
+        })
+        .catch((e) => toast.error((e as Error).message));
+      return;
+    }
+    if (initRef.current) return;
+    initRef.current = true;
+    if (sessionStudy) {
+      void load();
       void syncBatches(scope.deck).then((gotNew) => {
         if (gotNew && phaseRef.current === "done") void load();
       });
       return;
     }
-    // Opened on a specific card (from Browse, or a link): show it first, then continue with the scope.
-    Promise.all([api.card(startCard), api.counts(scope)])
-      .then(([c, cnt]) => {
-        setCard(c);
-        setCounts(cnt);
-        setPhase("answer");
-        shownAt.current = Date.now();
+    let cancelled = false;
+    api
+      .studyProfile(scope)
+      .then((prof) => {
+        if (cancelled) return;
+        setProfile(prof);
+        if (prof.riwayahSensitive) {
+          setPickerOpen(true);
+          void syncBatches(scope.deck);
+        } else {
+          void load();
+          void syncBatches(scope.deck).then((gotNew) => {
+            if (gotNew && phaseRef.current === "done") void load();
+          });
+        }
       })
-      .catch((e) => toast.error((e as Error).message));
-  }, [load, startCard, syncBatches, scope.deck]);
+      .catch(() => {
+        if (!cancelled) void load();
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [startCard]);
+
+  const applyRiwayahChoice = useCallback((choice: { riwayah: QuranRiwayahId; tariq: QuranTariqId; badal: WarshBadalLength }) => {
+    setSessionStudy(choice);
+    setPickerOpen(false);
+    void load(undefined, choice);
+  }, [load]);
 
   const askFeedback = useCallback(async (id: number) => {
     setFeedback({ loading: true });
@@ -212,8 +267,8 @@ export function StudyPage({ scope, title, startCard }: { scope: Scope; title: st
     try {
       const r = await api.undo();
       if (!r) return toast("Nothing to undo");
-      const c = await api.card(r.cardId);
-      const cnt = await api.counts(scope);
+      const c = await api.card(r.cardId, undefined, sessionStudy ?? undefined);
+      const cnt = await api.counts(effectiveScope);
       setCounts(cnt);
       setCard(c);
       setResult(null);
@@ -230,7 +285,7 @@ export function StudyPage({ scope, title, startCard }: { scope: Scope; title: st
     } finally {
       busy.current = false;
     }
-  }, [scope.deck, scope.q, scope.ahead]);
+  }, [effectiveScope, sessionStudy]);
 
   /** A drill: record this result, then go straight into another run of the same card. */
   const again = useCallback(async () => {
@@ -238,7 +293,7 @@ export function StudyPage({ scope, title, startCard }: { scope: Scope; title: st
     busy.current = true;
     try {
       await api.rate(card.cardId, 0, { attemptId: attemptId ?? undefined, durationMs: Date.now() - shownAt.current, practice });
-      const [c, cnt] = await Promise.all([api.card(card.cardId), api.counts(scope)]);
+      const [c, cnt] = await Promise.all([api.card(card.cardId, undefined, sessionStudy ?? undefined), api.counts(effectiveScope)]);
       setCounts(cnt);
       setCard(c);
       setResult(null);
@@ -254,12 +309,12 @@ export function StudyPage({ scope, title, startCard }: { scope: Scope; title: st
     } finally {
       busy.current = false;
     }
-  }, [card, phase, attemptId, practice, scope.deck, scope.q, scope.ahead]);
+  }, [card, phase, attemptId, practice, effectiveScope, sessionStudy]);
 
   /** Same card, a new random variant, as practice: logged but doesn't move the schedule. */
   const anotherVariant = useCallback(async () => {
     if (!card) return;
-    const c = await api.card(card.cardId);
+    const c = await api.card(card.cardId, undefined, sessionStudy ?? undefined);
     setCard(c);
     setResult(null);
     setRetry(null);
@@ -286,7 +341,7 @@ export function StudyPage({ scope, title, startCard }: { scope: Scope; title: st
             busy.current = true;
             try {
               await api.bulkCards(how === "bury" ? "unbury" : "unsuspend", r.cardIds);
-              const [c, cnt] = await Promise.all([api.card(shown), api.counts(scope)]);
+              const [c, cnt] = await Promise.all([api.card(shown, undefined, sessionStudy ?? undefined), api.counts(effectiveScope)]);
               setCard(c);
               setCounts(cnt);
               setResult(null);
@@ -310,7 +365,7 @@ export function StudyPage({ scope, title, startCard }: { scope: Scope; title: st
     } finally {
       busy.current = false;
     }
-  }, [card, phase, load, scope.deck, scope.q, scope.ahead]);
+  }, [card, phase, load, effectiveScope, sessionStudy]);
 
   const onKey = useCallback((key: string) => {
     if (key === "Escape") return void setFocus(false);
@@ -340,6 +395,7 @@ export function StudyPage({ scope, title, startCard }: { scope: Scope; title: st
 
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
+      if (pickerOpen) return;
       if (e.repeat && (["u", "U", "=", "-", "@", "!"].includes(e.key) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z"))) return;
       const t = e.target as HTMLElement;
       if (t?.closest("input, textarea, [contenteditable]")) return;
@@ -353,16 +409,16 @@ export function StudyPage({ scope, title, startCard }: { scope: Scope; title: st
     };
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
-  }, [onKey, focus]);
+  }, [onKey, focus, pickerOpen]);
 
   const suggested = result?.grade.suggested ?? null;
   const verdict = card?.showVerdict !== false && result?.grade.verdict && VERDICT_TEXT[result.grade.verdict];
   const total = counts ? counts.new + counts.learning + counts.review : 0;
   // In focus mode the header and the card's badges go, and the bottom bar only shows when it has
   // something to press: not while grading, nor while a card that submits by itself keeps Check disabled.
-  const bare = focus && !!card && phase !== "done" && phase !== "loading";
+  const bare = !pickerOpen && focus && !!card && phase !== "done" && phase !== "loading";
   const idleBar = phase === "grading" || (phase === "answer" && !ready && card?.grader !== "self");
-  const showBar = !bare || !idleBar;
+  const showBar = !pickerOpen && (!bare || !idleBar);
 
   return (
     <div className={cn("mx-auto flex min-h-dvh w-full max-w-3xl flex-col px-4 sm:px-8", showBar ? "pb-44" : "pb-6", bare && "pt-[env(safe-area-inset-top)]", bare && phone && "px-0", bare && phone && !showBar && "pb-0", sk.on && "overflow-x-clip")}>
@@ -439,12 +495,46 @@ export function StudyPage({ scope, title, startCard }: { scope: Scope; title: st
       </header>
       )}
 
-      {phase === "done" && (scope.placement ? <PlacementDone deck={scope.deck ?? ""} /> : <Done counts={counts} scope={scope} onUnlocked={() => load()} />)}
+      {pickerOpen && profile && (
+        <RiwayahLaunchPicker
+          title={title}
+          profile={profile}
+          locale={locale === "ar" ? "ar" : "en"}
+          initial={sessionStudy}
+          canCancel={!!sessionStudy && (!!card || phase === "done")}
+          onCancel={() => setPickerOpen(false)}
+          onStart={applyRiwayahChoice}
+        />
+      )}
 
-      {card && phase !== "done" && (
+      {!pickerOpen && phase === "done" && (
+        scope.placement ? (
+          <PlacementDone deck={scope.deck ?? ""} />
+        ) : (
+          <Done
+            counts={counts}
+            scope={effectiveScope}
+            onUnlocked={() => load()}
+            onChangeRiwayah={profile?.riwayahSensitive ? () => { void api.studyProfile(scope).then(setProfile).catch(() => {}); setPickerOpen(true); } : undefined}
+          />
+        )
+      )}
+
+      {!pickerOpen && card && phase !== "done" && (
         <main ref={mainRef} style={phone ? sketchTransform(sk.view, mainRef.current) : undefined} className={cn("flex flex-1 flex-col gap-5 pt-3 sm:gap-6 sm:pt-6", bare && phone && "pt-0")}>
           <div className={cn("flex flex-wrap items-center gap-2 text-xs text-muted-foreground", bare && "hidden")}>
             <Badge variant="outline" className="font-normal">{t(card.type)}</Badge>
+            {(sessionStudy || profile?.riwayahSensitive) && (
+              <button
+                type="button"
+                onClick={() => { void api.studyProfile(scope).then(setProfile).catch(() => {}); setPickerOpen(true); }}
+                className="inline-flex items-center gap-1 rounded-full border border-highlight/35 bg-highlight/10 px-2.5 py-0.5 text-[11px] font-medium text-highlight transition hover:bg-highlight/20"
+                title={t("Switch Riwayah / Tariq")}
+              >
+                <BookOpen className="size-3" />
+                {sessionStudy ? formatRiwayahLabel(sessionStudy, locale === "ar" ? "ar" : "en") : t("Switch Riwayah / Tariq")}
+              </button>
+            )}
             {card.scheduler.id !== "fsrs" && <Badge variant="outline" className="font-normal">{t(card.scheduler.name.toLowerCase())}</Badge>}
             {card.state === 0 && <Badge variant="outline" className="border-new/30 font-normal text-new">{t("new")}</Badge>}
             {card.generated && (
@@ -628,7 +718,7 @@ export function StudyPage({ scope, title, startCard }: { scope: Scope; title: st
           ]}
         />
       )}
-      {phase === "loading" && !card && (
+      {!pickerOpen && phase === "loading" && !card && (
         <div className="flex flex-1 items-center justify-center text-muted-foreground"><Loader2 className="animate-spin" /></div>
       )}
       {total === 0 && phase === "loading" && null}
@@ -665,7 +755,182 @@ function PlacementDone({ deck }: { deck: string }) {
   );
 }
 
-function Done({ counts, scope, onUnlocked }: { counts: Counts | null; scope: Scope; onUnlocked(): void }) {
+function RiwayahLaunchPicker({
+  title,
+  profile,
+  locale,
+  initial,
+  canCancel,
+  onCancel,
+  onStart,
+}: {
+  title: string;
+  profile: StudyScopeProfile;
+  locale: "ar" | "en";
+  initial: { riwayah: QuranRiwayahId; tariq: QuranTariqId; badal: WarshBadalLength } | null;
+  canCancel: boolean;
+  onCancel: () => void;
+  onStart: (choice: { riwayah: QuranRiwayahId; tariq: QuranTariqId; badal: WarshBadalLength }) => void;
+}) {
+  const { t } = useLocale();
+  const [riwayah, setRiwayah] = useState<QuranRiwayahId>(initial?.riwayah ?? "warsh");
+  const [tariq, setTariq] = useState<QuranTariqId>(() => {
+    if (initial?.tariq) return initial.tariq;
+    return initial?.riwayah === "hafs" ? "shatibiyyah" : initial?.riwayah === "all" ? "all" : "azraq";
+  });
+  const [badal, setBadal] = useState<WarshBadalLength>(initial?.badal ?? "all");
+
+  const turuq = QURAN_TURUQ.filter((x) => x.riwayah === riwayah);
+  const effectiveTariq: QuranTariqId = riwayah === "all" ? "all" : (turuq.some((x) => x.id === tariq) ? tariq : (turuq[0]?.id ?? "all"));
+  const effectiveBadal: WarshBadalLength = riwayah === "warsh" && effectiveTariq === "azraq" ? badal : "all";
+  const selKey = riwayah === "all" ? "all" : `${riwayah}:${effectiveTariq}`;
+  const matchCount = profile.byOption[selKey] ?? profile.totalCards;
+  const activeTariqMeta = QURAN_TURUQ.find((x) => x.id === effectiveTariq);
+
+  const pickRiwayah = (next: QuranRiwayahId) => {
+    setRiwayah(next);
+    if (next === "all") setTariq("all");
+    else if (next === "warsh") setTariq("azraq");
+    else setTariq("shatibiyyah");
+  };
+
+  return (
+    <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center gap-5 py-6">
+      <div className="rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <Badge variant="outline" className="border-highlight/40 bg-highlight/10 text-highlight">
+            <BookOpen className="me-1.5 size-3.5" />
+            {t("Reading path")}
+          </Badge>
+          <span className="text-xs text-muted-foreground">{t(title)}</span>
+        </div>
+        <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">{t("Choose Riwayah & Tariq for this session")}</h1>
+        <p className="mt-1.5 text-sm text-muted-foreground">
+          {t("Configure your reading tradition before starting. You can pick again on each study launch.")}
+        </p>
+
+        <div className="mt-5 space-y-5">
+          <div>
+            <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("1. Choose Riwayah")}</div>
+            <div className="grid gap-2.5 sm:grid-cols-3">
+              {QURAN_RIWAYAHS.map((r) => {
+                const active = riwayah === r.id;
+                const count = r.id === "all"
+                  ? profile.totalCards
+                  : QURAN_TURUQ.filter((tq) => tq.riwayah === r.id).reduce((max, tq) => Math.max(max, profile.byOption[`${r.id}:${tq.id}`] ?? 0), 0);
+                return (
+                  <button
+                    key={r.id}
+                    type="button"
+                    onClick={() => pickRiwayah(r.id)}
+                    className={cn(
+                      "flex flex-col items-start rounded-xl border p-3.5 text-start transition",
+                      active ? "border-highlight bg-highlight/10 ring-1 ring-highlight/40" : "hover:border-foreground/30 hover:bg-accent/40",
+                    )}
+                  >
+                    <div className="flex w-full items-center justify-between gap-2">
+                      <span className="font-semibold text-sm">{locale === "ar" ? r.nameAr : r.nameEn}</span>
+                      {active && <Check className="size-4 shrink-0 text-highlight" />}
+                    </div>
+                    <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{locale === "ar" ? r.subtitleAr : r.subtitleEn}</p>
+                    {r.id === "all" && (
+                      <span className="mt-2 rounded-full bg-muted px-2 py-0.5 text-[11px] tabular text-muted-foreground">
+                        {count} {t("matching cards")}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {riwayah !== "all" && (
+            <div>
+              <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("2. Choose Tariq")}</div>
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                {turuq.map((tq) => {
+                  const active = effectiveTariq === tq.id;
+                  const count = profile.byOption[`${riwayah}:${tq.id}`] ?? 0;
+                  return (
+                    <button
+                      key={tq.id}
+                      type="button"
+                      onClick={() => setTariq(tq.id)}
+                      className={cn(
+                        "flex flex-col items-start rounded-xl border p-3.5 text-start transition",
+                        active ? "border-highlight bg-highlight/10 ring-1 ring-highlight/40" : "hover:border-foreground/30 hover:bg-accent/40",
+                      )}
+                    >
+                      <div className="flex w-full items-center justify-between gap-2">
+                        <span className="font-semibold text-sm">{locale === "ar" ? tq.nameAr : tq.nameEn}</span>
+                        <span className="rounded-full bg-background/80 px-2 py-0.5 text-[11px] tabular text-muted-foreground border">
+                          {count}
+                        </span>
+                      </div>
+                      <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">{locale === "ar" ? tq.summaryAr : tq.summaryEn}</p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {activeTariqMeta?.supportsBadal && (
+            <div>
+              <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("3. Warsh Al-Azraq Badal length")}</div>
+              <div className="flex flex-wrap gap-2">
+                {WARSH_BADAL_OPTIONS.map((b) => (
+                  <button
+                    key={b.id}
+                    type="button"
+                    onClick={() => setBadal(b.id)}
+                    className={cn(
+                      "rounded-full border px-3 py-1.5 text-xs font-medium transition",
+                      effectiveBadal === b.id ? "border-highlight bg-highlight text-white" : "hover:border-foreground/30 hover:bg-accent/40",
+                    )}
+                  >
+                    {locale === "ar" ? b.nameAr : b.nameEn}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {matchCount === 0 && (
+            <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-700 dark:text-amber-300">
+              {t("No cards match this specific Tariq in this deck yet; try Combined or another Tariq.")}
+            </div>
+          )}
+        </div>
+
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+          <Button variant="ghost" onClick={() => (canCancel ? onCancel() : navigate("/"))}>
+            {canCancel ? t("Cancel") : t("Back to decks")}
+          </Button>
+          <Button
+            size="lg"
+            disabled={matchCount === 0}
+            onClick={() => onStart({ riwayah, tariq: effectiveTariq, badal: effectiveBadal })}
+          >
+            {t("Start session ({count})", { count: matchCount })}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Done({
+  counts,
+  scope,
+  onUnlocked,
+  onChangeRiwayah,
+}: {
+  counts: Counts | null;
+  scope: Scope;
+  onUnlocked(): void;
+  onChangeRiwayah?: () => void;
+}) {
   const [batchInfo, setBatchInfo] = useState<{ pending: number; nextItems: number; nextBytes: number; loading: boolean; error?: string } | null>(null);
   useEffect(() => { void autoSync(); }, []);
   useEffect(() => {
@@ -698,6 +963,9 @@ function Done({ counts, scope, onUnlocked }: { counts: Counts | null; scope: Sco
     const p = new URLSearchParams();
     if (scope.deck) p.set("deck", scope.deck);
     if (scope.q) p.set("q", scope.q);
+    if (scope.riwayah) p.set("riwayah", scope.riwayah);
+    if (scope.tariq) p.set("tariq", scope.tariq);
+    if (scope.badal) p.set("badal", scope.badal);
     p.set("ahead", "1");
     return `/study?${p}`;
   };
@@ -720,8 +988,14 @@ function Done({ counts, scope, onUnlocked }: { counts: Counts | null; scope: Sco
           </Button>
         </div>
       )}
-      <div className="mt-4 flex gap-2">
+      <div className="mt-4 flex flex-wrap justify-center gap-2">
         <Button variant="outline" onClick={() => navigate("/")}>{t("Back to decks")}</Button>
+        {onChangeRiwayah && (
+          <Button variant="outline" className="gap-1.5" onClick={onChangeRiwayah}>
+            <BookOpen className="size-4" />
+            {t("Change Riwayah / Tariq")}
+          </Button>
+        )}
         {!scope.ahead && counts?.nextDue && (
           <Button className="gap-1.5" onClick={() => navigate(aheadUrl())} title={t("Review cards before they're due. FSRS counts an early review for less.")}>
             <FastForward className="size-4 rtl:rotate-180" />{t("Practice ahead")}

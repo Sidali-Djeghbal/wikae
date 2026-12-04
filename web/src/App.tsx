@@ -1,5 +1,5 @@
 import { autoSync } from "@/lib/sync";
-import { Archive, BarChart3, Blocks, Globe, Layers, Library, Settings, Store } from "lucide-react";
+import { Archive, BarChart3, Blocks, BookOpen, Globe, Layers, Library, Settings, Store } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Direction } from "radix-ui";
 import { useLocale } from "@/lib/useLocale";
@@ -23,6 +23,7 @@ import { AgentLauncher, AgentPanel, announceDataChange, useAgentPanel } from "@/
 import { SidebarUpdate, useUpdateDot } from "@/components/update-bar";
 import { PhoneTabBar } from "@/components/phone-shell";
 import { MorePage } from "@/pages/more";
+import { QuranPage } from "@/pages/quran";
 import { usePhone } from "@/lib/phone";
 import { Onboarding, ONBOARDING_EVENT } from "@/components/onboarding";
 import { api } from "@/lib/api";
@@ -48,6 +49,7 @@ function useOnboarding(skip: boolean) {
 
 const NAV = [
   { to: "/", label: "Decks", icon: Layers, match: (p: string) => p === "/" || p === "/deck" },
+  { to: "/quran", label: "Quran Mastery", icon: BookOpen, match: (p: string) => p.startsWith("/quran") },
   { to: "/archive", label: "Archive", icon: Archive, match: (p: string) => p === "/archive" },
   { to: "/browse", label: "Browse", icon: Library, match: (p: string) => p === "/browse" },
   { to: "/types", label: "Card types", icon: Blocks, match: (p: string) => p.startsWith("/types") },
@@ -146,13 +148,17 @@ export function App() {
     const card = params.get("card") ? Number(params.get("card")) : undefined;
     const ahead = params.get("ahead") === "1";
     const placement = (deck && params.get("placement")) || undefined;
-    page = <StudyPage key={`${deck}|${q}|${card}|${ahead}|${placement}`} scope={{ deck, q, ahead, placement }} startCard={card} title={deck ? deck.split("::").pop()! : q ? `Search: ${q}` : "All cards"} />;
+    const riwayah = (params.get("riwayah") as any) || undefined;
+    const tariq = (params.get("tariq") as any) || undefined;
+    const badal = (params.get("badal") as any) || undefined;
+    page = <StudyPage key={`${deck}|${q}|${card}|${ahead}|${placement}|${riwayah}|${tariq}|${badal}`} scope={{ deck, q, ahead, placement, riwayah, tariq, badal }} startCard={card} title={deck ? deck.split("::").pop()! : q ? `Search: ${q}` : "All cards"} />;
   } else if (path === "/deck") page = <DeckPage key={params.get("name")} name={params.get("name") ?? ""} />;
   else if (path === "/browse") page = <BrowsePage initialQuery={params.get("q") ?? ""} openItem={params.get("item")} />;
   else if (path.startsWith("/types")) page = <TypesPage id={path.split("/")[2] ? decodeURIComponent(path.split("/")[2]) : null} />;
   else if (path === "/stats") page = <StatsPage deck={params.get("deck") ?? undefined} />;
   else if (path === "/settings") page = <SettingsPage />;
   else if (path === "/market") page = <MarketPage />;
+  else if (path === "/quran") page = <QuranPage initialTab={params.get("tab") ?? undefined} />;
   else if (path === "/more") page = <MorePage />;
   else page = <DecksPage key={path} archived={path === "/archive"} />;
 
