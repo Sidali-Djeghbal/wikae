@@ -16,6 +16,7 @@ import { JUZS } from "../src/core/quran.ts";
 import { fieldDefaults, loadTypeDir } from "../src/core/types.ts";
 import { checkPublicContent } from "./public-content.ts";
 import { planProgress } from "./src/assets/plan.js";
+import { BASE_URL, english, fileOf, meta as metaTags, sitemap } from "./seo.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..");
@@ -63,10 +64,9 @@ for (const page of ["index.html", "download.html", "404.html"]) {
   const header = (slug: string) => headerSrc.replace(/\{\{NAV_([A-Z]+)\}\}/g, (_, n: string) => (n.toLowerCase() === slug ? ' aria-current="page"' : ""));
   const attr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
   const DEV_HEAD = '<link rel="stylesheet" href="runtime/vendor/katex.css">\n<link rel="stylesheet" href="runtime/code.css">\n<link rel="stylesheet" href="live/stats.css">\n<script type="module" src="assets/site.js"></script>';
-  const page = (slug: string, title: string, description: string, body: string) =>
+  const page = (slug: string, body: string, legal?: { title: string; description: string }) =>
     layout
-      .replaceAll("{{TITLE}}", attr(title))
-      .replaceAll("{{DESCRIPTION}}", attr(description))
+      .replace("{{META}}", () => metaTags(slug, "ar", { legal }))
       .replaceAll("{{SLUG}}", slug)
       .replace("{{HEADER}}", () => header(slug))
       .replace("{{HEAD}}", slug === "developers" ? DEV_HEAD : '<script type="module" src="assets/page.js"></script>')
@@ -80,8 +80,9 @@ for (const page of ["index.html", "download.html", "404.html"]) {
     return { meta, rest: src.slice(m[0].length) };
   };
   for (const slug of ["developers", "sync", "support"]) {
-    const { meta, rest } = frontMatter(readFileSync(join(here, "pages", `${slug}.html`), "utf8"));
-    writeFileSync(join(out, `${slug}.html`), page(slug, meta.title, meta.description, rest));
+    const html = page(slug, readFileSync(join(here, "pages", `${slug}.html`), "utf8"));
+    writeFileSync(join(out, `${slug}.html`), html);
+    writeFileSync(join(out, fileOf(slug, "en")), english(html, slug));
   }
   const LEGAL = [["terms", "Terms"], ["privacy", "Privacy"]] as const;
   const slugify = (s: string) => s.toLowerCase().replace(/<[^>]+>/g, "").replace(/&[a-z]+;/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -112,16 +113,18 @@ for (const page of ["index.html", "download.html", "404.html"]) {
 ${html}</div>
 <p class="legal-meta">Last updated ${date(meta["last-updated"])}. Questions: <a href="mailto:contact@djeghbal.me">contact@djeghbal.me</a>.</p>
 </div></article>`;
-    writeFileSync(join(out, `${slug}.html`), page(slug, meta.title, meta.description, body));
+    writeFileSync(join(out, `${slug}.html`), page(slug, body, { title: `${meta.title} · Wikae`, description: meta.description! }));
   }
   // App screens come in four versions, and only the one that matches the page's language and theme is
   // fetched. The FAQ's structured data is read from the visible answers so the two can't differ.
   const homeParts = (s: string) => {
-    const faq = [...s.matchAll(/<details><summary><span data-lang="ar">(.*?)<\/span>.*?<p><span data-lang="ar">(.*?)<\/span>/g)].map(([, q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a!.replace(/<[^>]+>/g, "") } }));
     return s
-      .replace(/\{\{SHOT (\S+) (\d+) (\d+)\}\}/g, (_, n, w, h) => ["ar", "en"].flatMap((l) => ["light", "dark"].map((t) => `<img class="s-${l} s-${t}" src="assets/shots/${n}-${l}-${t}.webp" width="${w}" height="${h}" loading="lazy" decoding="async" alt="${attr(SHOT_ALT[n]![l === "ar" ? 0 : 1]!)}">`)).join(""))
-      .replace("{{FAQ}}", () => JSON.stringify({ "@type": "FAQPage", mainEntity: faq }));
+      .replace(/\{\{SHOT (\S+) (\d+) (\d+)\}\}/g, (_, n, w, h) => ["ar", "en"].flatMap((l) => ["light", "dark"].map((t) => `<img class="s-${l} s-${t}" src="assets/shots/${n}-${l}-${t}.webp" width="${w}" height="${h}" loading="lazy" decoding="async" alt="${attr(SHOT_ALT[n]![l === "ar" ? 0 : 1]!)}">`)).join(""));
   };
+  const faqOf = (s: string, lang: "ar" | "en") => [...s.matchAll(/<details><summary>(.*?)<\/summary><p>(.*?)<\/p>/g)].map((m) => {
+    const [q, a] = [m[1]!, m[2]!].map((x) => new RegExp(`<span data-lang="${lang}">(.*?)</span>`).exec(x)![1]!.replace(/<[^>]+>/g, ""));
+    return { "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } };
+  });
   const SHOT_ALT: Record<string, [string, string]> = {
     quran: ["شاشة الختمة: الخطط وورد اليوم", "The khatma screen: plans and today’s portion"],
     exam: ["شاشة امتحان الجزء ونتائج الامتحانات السابقة", "The juz exam screen with past results"],
@@ -137,7 +140,10 @@ ${html}</div>
     const s = readFileSync(p, "utf8");
     if (!/<footer class="footer">[\s\S]*?<\/footer>/.test(s)) throw new Error(`${f}: no footer to replace`);
     if (!s.includes("{{HEADER}}")) throw new Error(`${f}: no header to replace`);
-    writeFileSync(p, homeParts(s).replace("{{HEADER}}", () => header(f.replace(".html", ""))).replace(/<footer class="footer">[\s\S]*?<\/footer>/, () => footer));
+    const slug = f.replace(".html", ""), about = { version: pkg.version as string, faq: faqOf(s, "ar") };
+    const html = homeParts(s).replace("{{META}}", () => metaTags(slug, "ar", about)).replace("{{HEADER}}", () => header(slug)).replace(/<footer class="footer">[\s\S]*?<\/footer>/, () => footer);
+    writeFileSync(p, html);
+    writeFileSync(join(out, fileOf(slug, "en")), english(html, slug, about, { ...about, faq: faqOf(s, "en") }));
   }
 }
 
@@ -431,18 +437,7 @@ if (!quick) {
   execFileSync(process.execPath, [join(root, "node_modules/vite/bin/vite.js"), "build", "--config", join(here, "stats-embed/vite.config.ts")], { cwd: root, stdio: "inherit" });
 }
 
-const BASE_URL = "https://sidali-djeghbal.github.io/wikae";
-const sitemapPages = ["", "download.html", "developers.html", "sync.html", "support.html", "terms.html", "privacy.html"];
-const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
-${sitemapPages.map((p) => `  <url>
-    <loc>${BASE_URL}/${p}</loc>
-    <xhtml:link rel="alternate" hreflang="ar" href="${BASE_URL}/${p}?lang=ar"/>
-    <xhtml:link rel="alternate" hreflang="en" href="${BASE_URL}/${p}?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="${BASE_URL}/${p}"/>
-  </url>`).join("\n")}
-</urlset>\n`;
-writeFileSync(join(out, "sitemap.xml"), sitemapXml);
-writeFileSync(join(out, "robots.txt"), `User-agent: *\nAllow: /\nSitemap: ${BASE_URL}/sitemap.xml\n`);
+writeFileSync(join(out, "sitemap.xml"), sitemap(["terms", "privacy"]));
+writeFileSync(join(out, "robots.txt"), `User-agent: *\nAllow: /\nSitemap: ${BASE_URL}sitemap.xml\n`);
 
 console.log(JSON.stringify({ out, version: pkg.version, demos: demos.length, gallery: gallery.length }));

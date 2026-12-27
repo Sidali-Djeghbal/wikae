@@ -225,7 +225,7 @@ latestRelease().then((r) => {
     $("[data-lang=ar]", a).textContent = `نزّل وِكَاء لنظام ${name[0]}`;
     $("[data-lang=en]", a).textContent = `Download for ${name[1]}`;
     // Macs and Linux have more than one build, so the download page asks which.
-    a.href = os === "windows" ? url : `download.html#${os}`;
+    a.href = os === "windows" ? url : `${a.getAttribute("href")}#${os}`;
   }
   $("[data-get-note]").hidden = true;
 });

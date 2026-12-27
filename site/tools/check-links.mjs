@@ -39,7 +39,7 @@ for (const file of pages) {
     if (!ref || ref.startsWith("#") || /^(?:https?:)?\/\//.test(ref) || /^(?:mailto:|tel:|data:|javascript:)/.test(ref) || ref.includes("{{")) continue;
     // Canonical and hreflang links are absolute; map the site's own host back to dist.
     if (ref.startsWith(BASE)) ref = ref.slice(BASE.length);
-    const [path, hash] = ref.split("#");
+    const [address, hash] = ref.split("#"), path = address.split("?")[0];
     let target = resolve(dirname(file), decodeURIComponent(path || "."));
     if (!target.startsWith(dist)) { problems.push(`${relative(dist, file)}: outside dist: ${ref}`); continue; }
     if (!existsSync(target) && existsSync(target + ".html")) target += ".html";
@@ -50,6 +50,25 @@ for (const file of pages) {
       problems.push(`${relative(dist, file)}: no anchor #${hash} in ${relative(dist, target)}`);
     }
   }
+}
+
+// What search engines and link previews read, in every page that may be indexed.
+const heads = new Map();
+for (const file of pages) {
+  const html = contents.get(file), name = relative(dist, file), one = (re) => [...html.matchAll(re)].map((m) => m[1]);
+  if (html.includes('content="noindex"') || name.includes("/")) continue;
+  const [title, ...more] = one(/<title>(.*?)<\/title>/g), [description = ""] = one(/<meta name="description" content="([^"]*)"/g), [canonical] = one(/rel="canonical" href="([^"]+)"/g), [image = ""] = one(/property="og:image" content="([^"]+)"/g);
+  if (html.includes("{{")) problems.push(`${name}: unfilled placeholder`);
+  if (!title || more.length || title.length > 65) problems.push(`${name}: needs one title of at most 65 characters`);
+  if (description.length < 50 || description.length > 165) problems.push(`${name}: description is ${description.length} characters`);
+  if (canonical !== BASE + (name === "index.html" ? "" : name)) problems.push(`${name}: canonical is ${canonical}`);
+  if (!image.startsWith(BASE) || !existsSync(join(dist, image.slice(BASE.length).split("?")[0]))) problems.push(`${name}: share image is missing`);
+  for (const [, json] of html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) try { JSON.parse(json); } catch { problems.push(`${name}: structured data is not valid JSON`); }
+  heads.set(canonical, { name, title, description, languages: one(/rel="alternate" hreflang="[^"]+" href="([^"]+)"/g) });
+}
+for (const [url, h] of heads) {
+  for (const o of heads.values()) if (o !== h && (o.title === h.title || o.description === h.description)) problems.push(`${h.name}: same title or description as ${o.name}`);
+  for (const l of h.languages) if (!heads.get(l)?.languages.includes(url)) problems.push(`${h.name}: ${l} does not link back`);
 }
 
 const expected = [

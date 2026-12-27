@@ -25,7 +25,8 @@ The download buttons ask GitHub for the latest release. When it has no installer
 | `tools/listen.mjs` | downloads the recitation clips from everyayah.com, with word timings from quran.com, and writes `listen.json` and `readings.json` with their waveforms |
 | `tools/packs.mjs` | takes the shelf's lines from the Market packs into `packs.json` (needs a checkout of the Market repository) |
 | `tools/terminal.sh` | records the agent session and the AI-grading sample with real commands (needs an AI key) |
-| `tools/og/og.html` | the social share image, rendered with `tools/shoot.mjs` |
+| `seo.ts` | titles, descriptions, share tags, structured data and the sitemap for every page. Bilingual pages are built twice, `download.html` and `download.en.html`, so previews and search engines get the right language |
+| `tools/og/og.html` | the share images (`?lang=en` for the English one) and the PNG icons, rendered with `node site/tools/shoot.mjs file://$PWD/site/tools/og/ site/src/assets site/tools/og/shots.json` |
 | `tools/check.mjs` | loads a page in headless Chromium, scrolls it, reports errors and overflow, saves screenshots |
 | `tools/interact.mjs` | plays the hero field, the film and its sound, the six card types, the recitation clips, the planner, the app tour, the shelf and the developers gallery with real clicks |
 
