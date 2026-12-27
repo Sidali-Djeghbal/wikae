@@ -1,0 +1,175 @@
+---
+title: Developers
+description: The wikae command line, open card types, schedulers and every built-in card, live.
+---
+<section class="pg-hero"><div class="wrap">
+  <h1><span data-lang="ar">وِكَاء للمطورين</span><span data-lang="en">Wikae for developers</span></h1>
+  <p class="lede"><span data-lang="ar">اكتب حزماً، وابنِ أنواعاً من البطاقات، وأدِر مجموعتك من الطرفية. الشيفرة كلها منشورة.</span><span data-lang="en">Write packs, build card types and run your collection from the terminal. All the code is public.</span></p>
+</div></section>
+<section class="section" id="agents">
+      <div class="wrap">
+        <header class="head" data-reveal>
+          <div data-lang="ar">
+            <h2>مجموعتك من سطر الأوامر</h2>
+            <p class="sub">استورد الحزم وراجع وصدّر من الطرفية، والمخرجات بصيغة JSON لتستعملها في برامجك.</p>
+          </div>
+          <div data-lang="en">
+            <h2>Your collection from the command line</h2>
+            <p class="sub">Import packs, review and export from the terminal. Output is JSON, ready for your own scripts.</p>
+          </div>
+        </header>
+        <div class="agent">
+          <dl class="agent-list" data-reveal data-lang="ar">
+            <div>
+              <dt>الحزمة ملف واحد</dt>
+              <dd>ملف JSON فيه البطاقات وأنواعها ووسومها. حدّثه وأعد استيراده، ويبقى سجل مراجعتك كما هو.</dd>
+            </div>
+            <div>
+              <dt>أكثر من 140 أمراً</dt>
+              <dd>يعرضها <code>wikae commands</code> مع شرح كل أمر وخياراته.</dd>
+            </div>
+            <div>
+              <dt>دليل للمساعدات البرمجية</dt>
+              <dd>يشرح ملف SKILL.md لأدوات الذكاء الاصطناعي كيف تكتب الحزم وتختبرك وتضبط مواعيدك.</dd>
+            </div>
+          </dl>
+          <dl class="agent-list" data-reveal data-lang="en">
+            <div>
+              <dt>One file per pack</dt>
+              <dd>A JSON file with the cards, their types and tags. Edit and import it again, and your review history stays.</dd>
+            </div>
+            <div>
+              <dt>Over 140 commands</dt>
+              <dd><code>wikae commands</code> lists them all, with their options.</dd>
+            </div>
+            <div>
+              <dt>A guide for coding agents</dt>
+              <dd>SKILL.md tells AI tools how to write packs, quiz you and set deadlines.</dd>
+            </div>
+          </dl>
+          <div class="term notranslate" data-reveal style="--d:.1s" id="term" translate="no" dir="ltr" lang="en">
+            <p class="term-head">
+              <span data-lang="ar">الطرفية</span><span data-lang="en">Terminal</span>
+              <span data-lang="ar">جلسة مسجلة</span><span data-lang="en">Recorded session</span>
+            </p>
+            <div class="term-body notranslate" translate="no" dir="ltr" lang="en">
+              <pre data-term class="notranslate" translate="no" dir="ltr" lang="en"></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+<section class="section" id="types">
+      <div class="wrap">
+        <header class="head" data-reveal>
+          <div data-lang="ar">
+            <h2>نوع البطاقة مجلد تقرؤه وتعدّله</h2>
+            <p class="sub">قالب HTML وتنسيق CSS وبرنامج JavaScript يصحّح الجواب. وهذه ملفات بطاقة المتشابهات كما هي في التطبيق.</p>
+          </div>
+          <div data-lang="en">
+            <h2>A card type is a folder you can edit</h2>
+            <p class="sub">An HTML template, a stylesheet and JavaScript that grades the answer. These are the look-alikes card’s own files.</p>
+          </div>
+        </header>
+        <div class="types">
+          <div data-reveal>
+            <div class="tree" data-tree></div>
+            <p class="fineprint" data-code-note></p>
+          </div>
+          <div data-reveal style="--d:.1s;min-width:0">
+            <div class="code-tabs" role="tablist"
+              aria-label="ملفات نوع بطاقة المتشابهات / Files of the Mutashabihat card type" data-code-tabs></div>
+            <pre class="code"><code data-code></code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+<section class="section" id="repertoire">
+      <div class="wrap">
+        <header class="head" data-reveal>
+          <div data-lang="ar">
+            <h2>أنواع البطاقات المدمجة</h2>
+            <p class="sub">اختر نوعاً وأجب، ثم اضغط «تحقّق». التصحيح يجري في متصفحك.</p>
+          </div>
+          <div data-lang="en">
+            <h2>Built-in card types</h2>
+            <p class="sub">Pick one, answer it, then press Check. Grading runs in your browser.</p>
+          </div>
+        </header>
+        <div class="rep" data-rep data-reveal>
+          <nav class="rep-programme" aria-label="Card types" data-rep-list></nav>
+          <div class="rep-stage">
+            <div class="rep-notes" aria-live="polite">
+              <p class="rep-group-name" data-rep-group></p>
+              <h3 class="rep-name" data-rep-name></h3>
+              <p class="rep-desc" data-rep-desc></p>
+              <p class="rep-grader" data-rep-grader></p>
+            </div>
+            <div class="sheet rep-card" role="region" aria-label="The card" id="rep-panel" data-rep-card>
+              <div class="rep-body">
+                <div class="rep-loader" role="status">
+                  <div class="sk" aria-hidden="true"><i class="sk-eyebrow"></i><i class="sk-line"></i><i
+                      class="sk-line short"></i><i class="sk-block"></i></div><span class="sr-only">Loading card…</span>
+                </div>
+              </div>
+              <div class="rep-foot">
+                <div class="verdict rep-verdict" aria-live="polite"></div>
+                <div class="rep-actions">
+                  <button class="btn btn-ghost" type="button" data-rep-variant>
+                    <span data-lang="ar">تمرين آخر</span><span data-lang="en">New variant</span> <span
+                      aria-hidden="true">↻</span>
+                  </button>
+                  <button class="btn btn-primary" type="button" data-rep-check disabled>تحقّق <kbd>Ctrl ↵</kbd>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+<section class="section" id="tempo">
+      <div class="wrap">
+        <header class="head" data-reveal>
+          <div data-lang="ar">
+            <h2>متى تعود البطاقة؟</h2>
+            <p class="sub">يقدّر FSRS-6 ثبات البطاقة وصعوبتها من مراجعاتك السابقة، ثم يحدد موعدها التالي. وإن أردت طريقة أخرى فاختر من الموجود أو اكتب جدولتك.</p>
+          </div>
+          <div data-lang="en">
+            <h2>When does a card come back?</h2>
+            <p class="sub">FSRS-6 estimates each card’s stability and difficulty from your past reviews and sets the next date. If you prefer another method, pick one or write your own.</p>
+          </div>
+        </header>
+        <div class="tempo" data-tempo data-reveal>
+          <div class="tempo-top">
+            <p class="tempo-q" data-lang="ar">بطاقة واحدة في ستة أسابيع بأربع طرق<span
+                data-tempo-miss-note>، مع خطأ في المراجعة الثالثة</span>.</p>
+            <p class="tempo-q" data-lang="en">One card over six weeks under four schedulers<span data-tempo-miss-note>,
+                with a simulated lapse</span>.</p>
+            <label class="tempo-toggle">
+              <input type="checkbox" data-tempo-miss>
+              <span data-lang="ar">أخطئ في المراجعة الثالثة</span>
+              <span data-lang="en">Simulate missing the third review</span>
+            </label>
+          </div>
+          <div class="tempo-chart" data-tempo-chart></div>
+          <p class="fineprint" data-lang="ar">كل نقطة مراجعة، والحساب يجري في متصفحك.</p>
+          <p class="fineprint" data-lang="en">Each dot is a review, worked out in your browser.</p>
+        </div>
+        <div class="tempo-stats" data-rail>
+          <figure class="tempo-shot" data-reveal>
+            <div class="tempo-live" data-live="drill"></div>
+            <figcaption data-lang="ar">الدقة والسرعة في كل محاولة، يوماً بعد يوم.</figcaption>
+            <figcaption data-lang="en">Accuracy and speed for every attempt, day by day.</figcaption>
+          </figure>
+          <figure class="tempo-shot tempo-by" data-reveal style="--d:.1s">
+            <div class="tempo-live" data-live="schedulers"></div>
+            <figcaption data-lang="ar">نسبة النجاح والمستحق اليوم في كل طريقة.
+            </figcaption>
+            <figcaption data-lang="en">Pass rate and what’s due today for each method.</figcaption>
+            <p class="fineprint tempo-src" data-lang="ar">من شاشة الإحصائيات في التطبيق.</p>
+            <p class="fineprint tempo-src" data-lang="en">From the app’s Stats screen.</p>
+          </figure>
+        </div>
+      </div>
+    </section>

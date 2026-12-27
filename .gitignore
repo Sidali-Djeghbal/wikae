@@ -22,3 +22,7 @@ node_modules
 
 # desktop app build output
 desktop/dist/
+
+# third-party sound the film is mixed from
+site/film/nasheed.m4a
+site/film/sfx/

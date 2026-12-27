@@ -11,8 +11,11 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { cardFrame } from "../src/server/frame.ts";
+import { computePlanProgress, KHATMA_PRESETS, type KhatmaPlan } from "../src/core/khatma.ts";
+import { JUZS } from "../src/core/quran.ts";
 import { fieldDefaults, loadTypeDir } from "../src/core/types.ts";
 import { checkPublicContent } from "./public-content.ts";
+import { planProgress } from "./src/assets/plan.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..");
@@ -28,6 +31,8 @@ mkdirSync(out, { recursive: true });
 
 // Pages and assets. {{VERSION}} is filled in from package.json.
 cpSync(join(here, "src"), out, { recursive: true });
+// The previous film's notes, captions and poster stay in the repository only.
+for (const f of ["FILM-PRODUCTION.md", "poster.webp", "wikae-film.mp4", "wikae-film.ar.vtt", "wikae-film.en.vtt"]) rmSync(join(out, "assets/film", f), { force: true });
 if (existsSync(join(root, "web/public/fonts"))) {
   cpSync(join(root, "web/public/fonts"), join(out, "fonts"), { recursive: true });
 }
@@ -46,24 +51,27 @@ for (const page of ["index.html", "download.html", "404.html"]) {
   if (existsSync(p)) writeFileSync(p, readFileSync(p, "utf8").replaceAll("{{VERSION}}", pkg.version));
 }
 
-// The text pages: /sync and /support from site/pages/*.html, /terms and /privacy from the
-// Markdown in site/legal/, all in one layout with the shared footer. GitHub Pages serves
+// The text pages: /developers, /sync and /support from site/pages/*.html, /terms and /privacy from the
+// Markdown in site/legal/, all in one layout with the shared header and footer. GitHub Pages serves
 // sync.html at /sync. The footer replaces the one in index.html and download.html,
 // so every page links to Support and the legal pages.
 {
   const { Marked } = await import("marked");
   const layout = readFileSync(join(here, "pages/layout.html"), "utf8");
   const footer = readFileSync(join(here, "pages/footer.html"), "utf8").trim();
+  const headerSrc = readFileSync(join(here, "pages/header.html"), "utf8").trim();
+  const header = (slug: string) => headerSrc.replace(/\{\{NAV_([A-Z]+)\}\}/g, (_, n: string) => (n.toLowerCase() === slug ? ' aria-current="page"' : ""));
   const attr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+  const DEV_HEAD = '<link rel="stylesheet" href="runtime/vendor/katex.css">\n<link rel="stylesheet" href="runtime/code.css">\n<link rel="stylesheet" href="live/stats.css">\n<script type="module" src="assets/site.js"></script>';
   const page = (slug: string, title: string, description: string, body: string) =>
     layout
       .replaceAll("{{TITLE}}", attr(title))
       .replaceAll("{{DESCRIPTION}}", attr(description))
       .replaceAll("{{SLUG}}", slug)
-      .replace("{{NAV_SYNC}}", slug === "sync" ? ' aria-current="page"' : "")
-      .replace("{{NAV_SUPPORT}}", slug === "support" ? ' aria-current="page"' : "")
-      .replace("{{BODY}}", body.trim())
-      .replace("{{FOOTER}}", footer);
+      .replace("{{HEADER}}", () => header(slug))
+      .replace("{{HEAD}}", slug === "developers" ? DEV_HEAD : '<script type="module" src="assets/page.js"></script>')
+      .replace("{{BODY}}", () => body.trim())
+      .replace("{{FOOTER}}", () => footer);
   const frontMatter = (src: string) => {
     const m = /^(?:---\n([\s\S]*?)\n---|<!--\n([\s\S]*?)\n-->)\n/.exec(src);
     if (!m) throw new Error("page is missing its front matter");
@@ -71,7 +79,7 @@ for (const page of ["index.html", "download.html", "404.html"]) {
     if (!meta.title || !meta.description) throw new Error("front matter needs title and description");
     return { meta, rest: src.slice(m[0].length) };
   };
-  for (const slug of ["sync", "support"]) {
+  for (const slug of ["developers", "sync", "support"]) {
     const { meta, rest } = frontMatter(readFileSync(join(here, "pages", `${slug}.html`), "utf8"));
     writeFileSync(join(out, `${slug}.html`), page(slug, meta.title, meta.description, rest));
   }
@@ -106,11 +114,30 @@ ${html}</div>
 </div></article>`;
     writeFileSync(join(out, `${slug}.html`), page(slug, meta.title, meta.description, body));
   }
+  // App screens come in four versions, and only the one that matches the page's language and theme is
+  // fetched. The FAQ's structured data is read from the visible answers so the two can't differ.
+  const homeParts = (s: string) => {
+    const faq = [...s.matchAll(/<details><summary><span data-lang="ar">(.*?)<\/span>.*?<p><span data-lang="ar">(.*?)<\/span>/g)].map(([, q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a!.replace(/<[^>]+>/g, "") } }));
+    return s
+      .replace(/\{\{SHOT (\S+) (\d+) (\d+)\}\}/g, (_, n, w, h) => ["ar", "en"].flatMap((l) => ["light", "dark"].map((t) => `<img class="s-${l} s-${t}" src="assets/shots/${n}-${l}-${t}.webp" width="${w}" height="${h}" loading="lazy" decoding="async" alt="${attr(SHOT_ALT[n]![l === "ar" ? 0 : 1]!)}">`)).join(""))
+      .replace("{{FAQ}}", () => JSON.stringify({ "@type": "FAQPage", mainEntity: faq }));
+  };
+  const SHOT_ALT: Record<string, [string, string]> = {
+    quran: ["شاشة الختمة: الخطط وورد اليوم", "The khatma screen: plans and today’s portion"],
+    exam: ["شاشة امتحان الجزء ونتائج الامتحانات السابقة", "The juz exam screen with past results"],
+    stats: ["شاشة الإحصائيات: نسبة التذكر وسجل المراجعة", "The stats screen: recall and review history"],
+    "phone-quran": ["ورد اليوم على الهاتف", "Today’s portion on a phone"],
+    "phone-exam": ["امتحان الجزء على الهاتف", "The juz exam on a phone"],
+    "phone-stats": ["الإحصائيات على الهاتف", "Stats on a phone"],
+    "phone-market": ["متجر الحزم على الهاتف", "The Market on a phone"],
+    market: ["متجر الحزم في التطبيق", "The Market in the app"],
+  };
   for (const f of ["index.html", "download.html"]) {
     const p = join(out, f);
     const s = readFileSync(p, "utf8");
     if (!/<footer class="footer">[\s\S]*?<\/footer>/.test(s)) throw new Error(`${f}: no footer to replace`);
-    writeFileSync(p, s.replace(/<footer class="footer">[\s\S]*?<\/footer>/, () => footer));
+    if (!s.includes("{{HEADER}}")) throw new Error(`${f}: no header to replace`);
+    writeFileSync(p, homeParts(s).replace("{{HEADER}}", () => header(f.replace(".html", ""))).replace(/<footer class="footer">[\s\S]*?<\/footer>/, () => footer));
   }
 }
 
@@ -144,6 +171,13 @@ const demos: never[] = [];
 const variants: { id: string; type: string; fields: Record<string, unknown> }[] = JSON.parse(readFileSync(join(here, "variants.json"), "utf8"));
 const itemById = (id: string) => pack.items.find((i: { id: string }) => i.id === id) ?? variants.find((i) => i.id === id);
 const REPERTOIRE: [string, [string, string, string, string[]][]][] = [
+  ["Quran", [
+    ["quran-context", "Flow and context", "Recall the next verse and why it comes there.", ["showcase.quran.context"]],
+    ["quran-qiraat", "Qira'at", "Pick the valid readings for Warsh via al-Azraq.", ["showcase.quran.qiraat"]],
+    ["quran-stories", "Prophets' stories", "Tell what each surah alone says of a story.", ["showcase.quran.stories"]],
+    ["quran-surah-groups", "Surah groups", "Put related surahs in mushaf order.", ["showcase.quran.groups"]],
+    ["quran-tadabbur", "Tafsir and tadabbur", "Choose the sound meaning of a verse.", ["showcase.quran.tadabbur"]],
+  ]],
   ["Recall", [
     ["quran-mutashabihat", "Quranic Mutashabihat", "Complete the pivotal wording and distinguish similar verses.", [
       "showcase.quran.baqarah",
@@ -227,29 +261,35 @@ function loadSiteType(type: string): { def: any; assets?: { type: string; files:
 const FACE: Record<string, string> = { "geo.country.jpn": "locate", "geo.country.egy": "locate", "geo.country.mng": "locate" };
 
 const GROUP_AR: Record<string, string> = {
-  "Recall": "الاستحضار والمتون",
-  "Understand": "الفهم والاختبار",
-  "Arrange": "الترتيب والتسلسل",
+  "Quran": "القرآن",
+  "Recall": "الاستذكار",
+  "Understand": "الفهم",
+  "Arrange": "الترتيب",
   "Explore": "الاستكشاف والخرائط",
   "Code": "البرمجة والخوارزميات",
   "Play & listen": "التدريب التفاعلي والسمعي",
   "Draw & write": "الكتابة الحرة والرسم",
 };
 const REP_AR: Record<string, [string, string]> = {
-  "quran-mutashabihat": ["متشابهات القرآن", "أكمل الموضع المحوري في الآية الكريمة وميّز بين السور المتشابهة."],
-  "basic": ["بطاقة وجه وقفا", "البطاقة الكلاسيكية: استحضر الجواب في ذهنك، ثم اقلب البطاقة وقيّم نفسك بأمانة."],
-  "typed": ["كتابة الإجابة", "اكتب الإجابة المختصرة من ذاكرتك ليتم التحقق منها حرفياً مع قبول الصيغ المعتمدة."],
-  "mcq": ["اختيار من متعدد", "خيارات تُرتب عشوائياً في كل مراجعة حتى تتذكر المعلومة لا موقع الخيار."],
-  "cloze": ["ملء الفراغات", "نص يحتوي على فراغات مخفية، ويُصحّح كل فراغ على حدة بدقة."],
-  "match": ["توصيل المفردات", "صِل كل مفردة قرآنية أو علمية ببيانها الصحيح بعد خلط العمود المقابل."],
+  "quran-context": ["الربط والسياق", "ما الآية التالية؟ وما صلتها بما قبلها؟"],
+  "quran-qiraat": ["القراءات والتحريرات", "ميّز الأوجه الجائزة لورش من طريق الأزرق."],
+  "quran-stories": ["قصص الأنبياء", "بمَ انفردت كل سورة في ذكر القصة؟"],
+  "quran-surah-groups": ["مجموعات السور", "رتّب الحواميم والمسبّحات وغيرها كما في المصحف."],
+  "quran-tadabbur": ["التدبر والتفسير", "اختر المعنى الصحيح للآية."],
+  "quran-mutashabihat": ["متشابهات القرآن", "أكمل الموضع الذي يفرّق بين الآيتين."],
+  "basic": ["سؤال وجواب", "أجب في نفسك، ثم اقلب البطاقة وقيّم حفظك."],
+  "typed": ["كتابة الإجابة", "اكتب الجواب من حفظك، وتُقبل صيغه الصحيحة كلها."],
+  "mcq": ["اختيار من متعدد", "يتغير ترتيب الخيارات كل مرة، فتحفظ الجواب لا مكانه."],
+  "cloze": ["ملء الفراغات", "أكمل النص، ويُصحَّح كل فراغ وحده."],
+  "match": ["الوصل", "صِل كل كلمة بمعناها."],
   "numeric": ["حساب رقمي بالوحدات", "أرقام متجددة في كل مراجعة، مع قبول الوحدات وهامش التسامح المسموح."],
   "math": ["كتابة صيغة رياضية", "اكتب المعادلة بأي صيغة مكافئة رياضياً مع عرض تنسيقها الفوري أثناء الكتابة."],
   "estimate": ["تقدير القيمة", "حرّك المؤشر نحو أقرب تقدير؛ الدقة الكاملة تمنحك العلامة التامة والقريبة جزئية."],
   "balance": ["موازنة المعادلة", "عدّل المعاملات حتى تتوازن الذرات على الطرفين مع تحديث فوري للحساب."],
   "unit-circle": ["تحديد الزاوية", "حدد موضع الزاوية على دائرة الوحدة بالدرجات أو الراديان."],
   "plot": ["تحديد النقاط البيانية", "انقر على النقاط المطلوبة على الشبكة البيانية: الجذور أو الرؤوس أو التقاطعات."],
-  "order": ["ترتيب الآيات والعناصر", "رتّب الآيات أو العناصر بالسحب والإفلات أو لوحة المفاتيح مع تقييم جزئي للتسلسل."],
-  "timeline": ["الخط الزمني", "ضع كل حدث في سنته الصحيحة على الخط الزمني مع حساب دقة الترتيب والسنوات."],
+  "order": ["الترتيب", "رتّب الآيات بالسحب أو بلوحة المفاتيح."],
+  "timeline": ["الخط الزمني", "ضع كل حدث في سنته."],
   "graph-walk": ["تتبع المخطط البياني", "انقر على العقد بالترتيب الذي تسلكه الخوارزمية على مخطط متجدد."],
   "country-map": ["تحديد الموقع على الخريطة", "سمِّ الدولة المظللة أو حدد موقعها على خريطة تفاعلية قابلة للتكبير."],
   "element": ["الجدول الدوري", "حدد العنصر على جدول دوري فارغ أو اذكر مجموعته وتوزيعه الإلكتروني."],
@@ -265,7 +305,7 @@ const REP_AR: Record<string, [string, string]> = {
   "sprint": ["سباق الحساب الذهني", "ثلاثون ثانية من الحساب الذهني السريع تُرسل نتيجتها تلقائياً عند انتهاء الوقت."],
   "typing": ["سرعة الطباعة", "اختبار سرعة ودقة الكتابة يبدأ مع أول ضغطة مفتاح ويحسب عدد الكلمات في الدقيقة."],
   "flippy": ["تحويل الأرقام الست عشرية", "تمرين سريع لتحويل الأرقام الست عشرية إلى ثنائية."],
-  "free": ["الشرح والاستنباط", "اشرح الفوائد والمعاني بأسلوبك ليقيّمها الذكاء الاصطناعي وفق المعايير المعتمدة."],
+  "free": ["الشرح والاستنباط", "اشرح بأسلوبك، ويقارن الذكاء الاصطناعي جوابك بالجواب المرجعي."],
   "draw": ["الرسم والكتابة اليدوية", "ارسم أو اكتب بخط يدك بالماوس أو اللمس ليقرأه نموذج الرؤية."],
 };
 
@@ -338,12 +378,12 @@ function highlight(code: string, lang: keyof typeof LANGS): string {
 }
 const showType = join(root, "types/quran-mutashabihat");
 const FILES = [
-  ["type.json", "json", "The fields an item fills in, which of them stay private, and the grader.", "الحقول التي تملؤها البطاقة، وأيها يبقى سرياً على الخادم، وإعدادات المصحح."],
-  ["template.html", "html", "What the card shows. Blocks inside <template data-on=\"result\"> appear after grading.", "واجهة العرض للبطاقة؛ والأقسام داخل <template data-on=\"result\"> تظهر بعد التصحيح."],
-  ["style.css", "css", "Styles for this card only, built on the theme's variables.", "تنسيقات CSS الخاصة بهذا النوع فقط، مبنية على متغيرات المظهر العام."],
-  ["prepare.js", "js", "Runs on the server: prepares the verse prompt and keeps the answer out of the frame.", "يعمل قبل العرض: يجهز موضع السؤال في الآية ويبقي الإجابة الصحيحة خارج الإطار."],
-  ["card.js", "js", "Runs in the card's sandboxed frame: the interactive verse prompt and answer reporting.", "يعمل داخل إطار البطاقة المعزول: يدير التفاعل مع الآية وإرسال إجابة المتعلم."],
-  ["grade.js", "js", "Runs on the server: normalizes Arabic tashkeel and grades the verse completion.", "يعمل عند التقييم: يطبّع الحركات والرسم ويتحقق من دقة إكمال الآية وتمييز السورة."],
+  ["type.json", "json", "The fields an item fills in, which of them stay private, and the grader.", "حقول البطاقة، وما يبقى منها مخفياً حتى تجيب، وطريقة التصحيح."],
+  ["template.html", "html", "What the card shows. Blocks inside <template data-on=\"result\"> appear after grading.", "ما يظهر في البطاقة. وما كان داخل <template data-on=\"result\"> يظهر بعد التصحيح."],
+  ["style.css", "css", "Styles for this card only, built on the theme's variables.", "تنسيق هذه البطاقة وحدها، بألوان المظهر الذي اخترته."],
+  ["prepare.js", "js", "Runs on the server: prepares the verse prompt and keeps the answer out of the frame.", "يعمل قبل العرض: يجهّز السؤال ويُبقي الجواب خارج البطاقة."],
+  ["card.js", "js", "Runs in the card's sandboxed frame: the interactive verse prompt and answer reporting.", "يعمل داخل البطاقة: يعرض الآية ويرسل جوابك."],
+  ["grade.js", "js", "Runs on the server: normalizes Arabic tashkeel and grades the verse completion.", "يعمل عند التصحيح: يوحّد الحركات والرسم ثم يقارن جوابك بالصواب."],
 ] as const;
 const files = FILES.map(([name, lang, note, noteAr]) => {
   const src = readFileSync(join(showType, name), "utf8");
@@ -366,13 +406,33 @@ writeFileSync(
   `// Generated by site/build.ts.\nexport const PRELUDE = ${JSON.stringify(prelude)};\nexport const DEMOS = ${JSON.stringify(demos)};\nexport const TYPE_FILES = ${JSON.stringify(files)};\nexport const GENERATOR = ${JSON.stringify(generator)};\nexport const GALLERY = ${JSON.stringify(gallery)};\nexport const SCHEDULERS = ${JSON.stringify(SCHEDULERS)};\n`,
 );
 
+// What the landing page needs, and no more: the six Quran types, the planner's numbers and one
+// ayah in three readings.
+{
+  const pages = JUZS.map((j) => [j.startPage, j.endPage]);
+  const isoDay = (n: number) => new Date(Date.UTC(2026, 0, 1 + n)).toISOString().slice(0, 10);
+  for (const p of KHATMA_PRESETS) for (const days of [p.durationDays, p.durationDays * 2]) for (const day of [1, Math.round(days / 2), days]) for (const share of [0, 0.3, 0.5, 1]) {
+    const completedRub = (p.toJuz - p.fromJuz + 1) * 8 * share;
+    const mine = planProgress({ fromJuz: p.fromJuz, toJuz: p.toJuz, days, day, completedRub }, pages);
+    const core = computePlanProgress({ fromJuz: p.fromJuz, toJuz: p.toJuz, startDate: isoDay(0), targetDate: isoDay(days - 1), completedRub, baselineRub: 0, logs: [] } as unknown as KhatmaPlan, [], isoDay(day - 1));
+    if (mine.dailyRub !== core.dailyRubTarget || mine.dailyPages !== core.dailyPagesTarget || mine.status !== core.status || mine.totalPages !== core.totalPages || mine.percent !== core.percent)
+      throw new Error(`site planner differs from src/core/khatma.ts: ${p.id}, day ${day} of ${days}, ${share}`);
+  }
+  const HOME = ["quran-mutashabihat", "quran-context", "quran-qiraat", "quran-stories", "quran-surah-groups", "quran-tadabbur"];
+  const cards = HOME.map((id) => { const g = gallery.find((x) => x.type === id)!; return { type: id, name: g.name, prepare: g.prepare, grade: g.grade, items: g.items }; });
+  const presets = KHATMA_PRESETS.map(({ id, fromJuz, toJuz, durationDays }) => ({ id, fromJuz, toJuz, durationDays }));
+  const json = (name: string) => JSON.parse(readFileSync(join(here, `${name}.json`), "utf8"));
+  const riwayat = itemById("showcase.quran.qiraat")!.fields.comparisonMatrix.filter((r: { tariq: string }) => r.tariq !== "الأصبهاني");
+  writeFileSync(join(out, "home-data.js"), `// Generated by site/build.ts.\nexport const PRELUDE = ${JSON.stringify(prelude)};\nexport const CARDS = ${JSON.stringify(cards)};\nexport const PLAN = ${JSON.stringify({ presets, pages })};\nexport const RIWAYAT = ${JSON.stringify(riwayat)};\nexport const LISTEN = ${JSON.stringify(json("listen"))};\nexport const READINGS = ${JSON.stringify(json("readings"))};\nexport const PACKS = ${JSON.stringify(json("packs"))};\n`);
+}
+
 // The live Stats panels: the app's own React components with the demo snapshots, into dist/live/.
 if (!quick) {
   execFileSync(process.execPath, [join(root, "node_modules/vite/bin/vite.js"), "build", "--config", join(here, "stats-embed/vite.config.ts")], { cwd: root, stdio: "inherit" });
 }
 
 const BASE_URL = "https://sidali-djeghbal.github.io/wikae";
-const sitemapPages = ["", "download.html", "sync.html", "support.html", "terms.html", "privacy.html"];
+const sitemapPages = ["", "download.html", "developers.html", "sync.html", "support.html", "terms.html", "privacy.html"];
 const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${sitemapPages.map((p) => `  <url>

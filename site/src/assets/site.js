@@ -3,8 +3,8 @@
 import katex from "../runtime/vendor/katex.js";
 import math from "../runtime/mathexpr.js";
 import { PRELUDE, TYPE_FILES, GENERATOR, GALLERY, SCHEDULERS } from "../data.js";
-import { initThemeToggle } from "./theme.js";
-import { initLanguageToggle, getCurrentLang } from "./i18n.js";
+import { initHeader } from "./header.js";
+import { getCurrentLang } from "./i18n.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -79,35 +79,7 @@ function frameSwapper(body, loader) {
 const SANDBOX = "allow-scripts allow-same-origin";
 
 // ------------------------------------------------------------------ page chrome
-const nav = $("#nav");
-let lastY = Math.max(0, scrollY);
-const onScroll = () => {
-  const y = Math.max(0, scrollY);
-  nav.classList.toggle("scrolled", y > 8);
-  if (y <= 80) {
-    nav.classList.remove("nav-hidden");
-    lastY = y;
-  } else if (y > lastY + 12) {
-    nav.classList.add("nav-hidden");
-    lastY = y;
-  } else if (y < lastY - 2) {
-    nav.classList.remove("nav-hidden");
-    lastY = y;
-  }
-
-  // Hero parallax: gentle depth shift on the hero's pseudo glow layer
-  if (!reduced) {
-    const hero = $(".hero");
-    if (hero && y < innerHeight * 1.5) {
-      hero.style.setProperty("--hero-parallax", `${y * 0.18}px`);
-    }
-  }
-};
-addEventListener("scroll", onScroll, { passive: true });
-nav.addEventListener("focusin", () => nav.classList.remove("nav-hidden"));
-onScroll();
-initThemeToggle();
-initLanguageToggle();
+initHeader();
 
 // Scroll-reveal: handles both [data-reveal] and [data-stagger] containers.
 // Elements with [data-stagger] animate their children in sequence.
@@ -211,7 +183,7 @@ const RATING = {
   en: { 1: "Again", 2: "Hard", 3: "Good", 4: "Easy" }
 };
 const VERDICT = {
-  ar: { correct: "صحيح", partial: "صحيح جزئياً", incorrect: "غير دقيق" },
+  ar: { correct: "صحيح", partial: "صحيح جزئياً", incorrect: "خطأ" },
   en: { correct: "Correct", partial: "Partly right", incorrect: "Not quite" }
 };
 const getRating = (r) => (RATING[getCurrentLang()] || RATING.ar)[r];
@@ -640,15 +612,15 @@ if (rep && GALLERY?.length) {
   const groupEl = $("[data-rep-group]", rep), nameEl = $("[data-rep-name]", rep), descEl = $("[data-rep-desc]", rep), graderEl = $("[data-rep-grader]", rep);
   const coarse = matchMedia("(pointer: coarse)").matches;
   const AGAIN = {
-    ar: { variant: "تمرين آخر", shuffle: "إعادة الخلط", reset: "البدء من جديد" },
+    ar: { variant: "بطاقة أخرى", shuffle: "اخلط من جديد", reset: "ابدأ من جديد" },
     en: { variant: "New variant", shuffle: "Shuffle again", reset: "Start over" }
   };
   const GRADER = {
     ar: {
-      script: "تصحيح برمجي فوري ينفذه المتصفح مباشرة.",
-      hybrid: "تصحيح باختبارات برمجية معزولة؛ وتُحال الحالات الخاصة للذكاء الاصطناعي.",
-      self: "تقييم ذاتي: راجع الإجابة ثم اختر مستوى إتقانك لها.",
-      ai: "تصحيح بالذكاء الاصطناعي في التطبيق. يُعرض هنا الجواب المرجعي النموذجي."
+      script: "تصحّحها البطاقة نفسها في متصفحك.",
+      hybrid: "تصحّحها اختبارات مخفية، وما لا اختبار له يصحّحه الذكاء الاصطناعي.",
+      self: "انظر الجواب ثم قيّم نفسك.",
+      ai: "يصحّحها الذكاء الاصطناعي في التطبيق، ويظهر لك هنا الجواب المرجعي."
     },
     en: {
       script: "Graded by the card's own script, right here in your browser.",
@@ -658,7 +630,7 @@ if (rep && GALLERY?.length) {
     }
   };
   const CHECK = {
-    ar: { self: "إظهار الإجابة", ai: "إظهار المرجع النموذجي", default: "تحقق" },
+    ar: { self: "أظهر الجواب", ai: "أظهر الجواب المرجعي", default: "تحقّق" },
     en: { self: "Show answer", ai: "Show the reference", default: "Check" }
   };
 
@@ -679,7 +651,7 @@ if (rep && GALLERY?.length) {
       });
       html += `</ol></div>`;
     }
-    const footText = isAr ? "مصحح بالذكاء الاصطناعي في التطبيق" : "graded by AI in the app";
+    const footText = isAr ? "يصحّحها الذكاء الاصطناعي في التطبيق" : "graded by AI in the app";
     list.innerHTML = html + `<p class="rep-foot-note"><span aria-hidden="true">✦</span> ${footText}</p>`;
     items = $$(".rep-item", list);
   }
@@ -785,7 +757,7 @@ if (rep && GALLERY?.length) {
         const out = runScript(entry.grade, ["answer", "view", "key", "fields"], { answer, view: prep.view, key: prep.key, fields: prep.fields }) ?? {};
         const ms = Math.max(1, Math.round(performance.now() - t0));
         const isAr = getCurrentLang() === "ar";
-        if (out.defer) line = isAr ? `<span class="v">لم يُصحح هنا</span><span class="m">· لعدم وجود اختبارات، يُحال هذا للذكاء الاصطناعي</span>` : `<span class="v">Not graded here</span><span class="m">· with no tests, the app hands this to AI</span>`;
+        if (out.defer) line = isAr ? `<span class="v">لم يُصحح هنا</span><span class="m">· لا اختبار لها، فيصحّحها الذكاء الاصطناعي في التطبيق</span>` : `<span class="v">Not graded here</span><span class="m">· with no tests, the app hands this to AI</span>`;
         else if (entry.quiet && entry.metrics) {
           // A drill (Flippy Bit) hides its verdict in the app and shows what it measured instead.
           g = { score: out.score ?? null, verdict: verdictOf(out.score), details: out.details, grader: { kind: "script", ms } };
@@ -796,19 +768,19 @@ if (rep && GALLERY?.length) {
           g = { score, verdict: verdictOf(score), feedback: out.feedback, details: out.details, suggested: suggest(score), grader: { kind: "script", ms } };
           const pct = g.verdict === "partial" ? `<span class="m tabular">${Math.round(score * 100)}%</span>` : "";
           const vLabel = getVerdict(g.verdict) ?? (isAr ? "تم التقييم" : "Graded");
-          const byScriptMsg = isAr ? `· تم التحقق برمجياً في ${ms} م ث` : `· by the card's script in ${ms} ms`;
+          const byScriptMsg = isAr ? `· صحّحتها البطاقة في ${ms} م‌ث` : `· by the card's script in ${ms} ms`;
           line = `<span class="v ${g.verdict}">${vLabel}</span>${pct}<span class="m">${byScriptMsg}</span>`;
         }
       } catch (err) {
         const isAr = getCurrentLang() === "ar";
-        line = `<span class="v incorrect">${isAr ? "خطأ في المصحح" : "Grader error"}</span><span class="m">${esc(err.message)}</span>`;
+        line = `<span class="v incorrect">${isAr ? "تعذّر التصحيح" : "Grader error"}</span><span class="m">${esc(err.message)}</span>`;
       }
     } else if (entry.grader === "ai") {
       const isAr = getCurrentLang() === "ar";
-      line = isAr ? `<span class="v">يُصحح بالذكاء الاصطناعي في التطبيق</span><span class="m">· الإجابة المرجعية النموذجية موضحة أدناه</span>` : `<span class="v">Graded by AI in the app</span><span class="m">· the reference is below</span>`;
+      line = isAr ? `<span class="v">يُصحح بالذكاء الاصطناعي في التطبيق</span><span class="m">· والجواب المرجعي أدناه</span>` : `<span class="v">Graded by AI in the app</span><span class="m">· the reference is below</span>`;
     } else {
       const isAr = getCurrentLang() === "ar";
-      line = isAr ? `<span class="v">ما مدى استحضارك للإجابة؟</span><span class="m">· في التطبيق تقيّم نفسك: مجدداً، صعب، جيد، سهل</span>` : `<span class="v">How well did you know it?</span><span class="m">· in the app you'd rate it Again, Hard, Good or Easy</span>`;
+      line = isAr ? `<span class="v">كيف كان جوابك؟</span><span class="m">· في التطبيق تقيّم نفسك: مجدداً، صعب، جيد، سهل</span>` : `<span class="v">How well did you know it?</span><span class="m">· in the app you'd rate it Again, Hard, Good or Easy</span>`;
     }
     cur.phase = "result";
     post({ type: "result", result: { grade: g, key: prep.key, answer } });
@@ -906,10 +878,10 @@ if (rep && GALLERY?.length) {
       return out;
     }
     const ROWS = [
-      { id: "fsrs", name: "FSRS-6", nameAr: "FSRS-6", note: "right before you'd forget it", noteAr: "قبيل لحظة النسيان تماماً", run: fsrsRow, tag: (o) => (o.state?.ivl ? `+${o.state.ivl}d` : null) },
-      { id: "drill", name: "Drill", nameAr: "التكرار اليومي", note: "every day, nothing to rate", noteAr: "مراجعة يومية للورد الثابت", run: (m) => script(SCHEDULERS.drill, { perDay: 1, everyDays: 1 }, m) },
-      { id: "leitner", name: "Leitner", nameAr: "صناديق لايتنر", note: "up a box if right, box 1 if wrong", noteAr: "ترقية عند الإصابة والأول عند الخطأ", run: (m) => script(SCHEDULERS.leitner, { boxes: "1, 2, 4, 8, 16, 32" }, m), tag: (o) => o.state?.box },
-      { id: "monday", name: "Your own", nameAr: "جدولك المخصص", note: "a few lines of JS: Mondays", noteAr: "بضعة أسطر برمجية: كل يوم إثنين", run: (m) => script(SCHEDULERS.monday, { weeks: 1 }, m) },
+      { id: "fsrs", name: "FSRS-6", nameAr: "FSRS-6", note: "right before you'd forget it", noteAr: "قبل أن تنسى", run: fsrsRow, tag: (o) => (o.state?.ivl ? `+${o.state.ivl}d` : null) },
+      { id: "drill", name: "Drill", nameAr: "التكرار اليومي", note: "every day, nothing to rate", noteAr: "كل يوم دون تقييم", run: (m) => script(SCHEDULERS.drill, { perDay: 1, everyDays: 1 }, m) },
+      { id: "leitner", name: "Leitner", nameAr: "صناديق لايتنر", note: "up a box if right, box 1 if wrong", noteAr: "تتقدم بالصواب وتعود بالخطأ", run: (m) => script(SCHEDULERS.leitner, { boxes: "1, 2, 4, 8, 16, 32" }, m), tag: (o) => o.state?.box },
+      { id: "monday", name: "Your own", nameAr: "جدولة تكتبها", note: "a few lines of JS: Mondays", noteAr: "مثال: كل يوم اثنين", run: (m) => script(SCHEDULERS.monday, { weeks: 1 }, m) },
     ];
     async function draw() {
       const miss = missBox.checked;
@@ -920,7 +892,7 @@ if (rep && GALLERY?.length) {
       const W = Math.max(300, Math.round(chart.clientWidth || 900)), small = W < 640;
       const L = small ? 8 : 230, R = small ? 8 : 64, rowH = small ? 74 : 62, top = 8, H = top + rows.length * rowH + 30;
       const x = (d) => L + ((W - L - R) * (d + 0.5)) / SPAN;
-      const aria = isAr ? "مواعيد عودة البطاقة للمراجعة تحت كل خوارزمية جدولة" : "When the card comes back under each scheduler";
+      const aria = isAr ? "مواعيد عودة البطاقة في كل طريقة" : "When the card comes back under each scheduler";
       let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" dir="ltr" direction="ltr" role="img" aria-label="${aria}">`;
       // weeks
       const rowY = (i) => top + i * rowH + (small ? 46 : rowH / 2);

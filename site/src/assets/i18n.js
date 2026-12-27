@@ -17,16 +17,18 @@ export function setLanguage(lang) {
 
   const titles = {
     ar: {
-      index: "وِكَاء — رِباطُ المحفوظ وإتقان المتشابهات بالتكرار المتباعد الذكي",
-      download: "تحميل وِكَاء — لنظام Windows و macOS و Linux",
-      support: "الدعم والمساعدة — وِكَاء",
-      sync: "المزامنة المشفرة — وِكَاء"
+      index: "وِكَاء: تعاهَدْ حفظك قبل أن يتفلّت",
+      download: "نزّل وِكَاء لويندوز وماك ولينكس",
+      support: "المساعدة · وِكَاء",
+      sync: "المزامنة · وِكَاء",
+      developers: "للمطورين · وِكَاء"
     },
     en: {
-      index: "Wikae — Spaced Repetition for Quran, Mutashabihat and Knowledge",
-      download: "Download Wikae — for Windows, macOS and Linux",
-      support: "Support & Help — Wikae",
-      sync: "Encrypted Sync — Wikae"
+      index: "Wikae: keep the Quran you’ve memorized",
+      download: "Download Wikae for Windows, macOS and Linux",
+      support: "Support · Wikae",
+      sync: "Sync · Wikae",
+      developers: "Developers · Wikae"
     }
   };
 
@@ -35,6 +37,8 @@ export function setLanguage(lang) {
   if (path.includes("download")) pageKey = "download";
   else if (path.includes("support")) pageKey = "support";
   else if (path.includes("sync")) pageKey = "sync";
+  else if (path.includes("developers")) pageKey = "developers";
+  else if (/terms|privacy|404/.test(path)) pageKey = "";
 
   if (titles[lang]?.[pageKey]) {
     document.title = titles[lang][pageKey];

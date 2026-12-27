@@ -1,6 +1,6 @@
 # Website
 
-The Wikae website: a landing page and a download page, built into `site/dist` as plain static files for GitHub Pages.
+The Wikae website: a homepage, a developers page, a download page and the sync, support, terms and privacy pages, built into `site/dist` as plain static files for GitHub Pages.
 
 Only the demo types listed in `public-content.ts` may ship in `decks/` and `src/type-assets/`. The build rejects other demos and assets before copying files. Keep local backups outside the public repository.
 
@@ -10,26 +10,31 @@ npm run site         # builds site/dist
 npm run site:serve   # http://127.0.0.1:4620/wikae/, served the way GitHub Pages serves it
 ```
 
-The hero runs real card types from `examples/showcase/`: `build.ts` turns each type into a frame document with the same `cardFrame()` the server uses, and the page runs the type's `prepare` and `grade` scripts with the sandbox's own prelude (`std`, seeded `rng`). The exam chart runs the real scheduler (ts-fsrs) with Wikae's deadline rule. Nothing on the page is a mockup of a card.
+The homepage and the developers page run real card types from `types/` and `examples/showcase/`: `build.ts` turns each type into a frame document with the same `cardFrame()` the server uses, and the page runs the type's `prepare` and `grade` scripts with the sandbox's own prelude (`std`, seeded `rng`). The review chart runs the real scheduler (ts-fsrs) with Wikae's deadline rule. Daily portions are always given in whole pages and lines, fifteen lines to a page, never as decimals. The khatma planner's arithmetic lives in `src/assets/plan.js`, and the build fails if it disagrees with `src/core/khatma.ts`.
+
+The download buttons ask GitHub for the latest release. When it has no installers, the pages lead with the install from source; once installers are attached, they switch by themselves.
 
 | | |
 |---|---|
 | `src/` | pages, styles and scripts; `{{VERSION}}` is filled from package.json |
+| `pages/` | the shared header and footer, and the pages that are filled into `layout.html` |
 | `build.ts` | copies `src/`, the card runtime and vendor files, writes the card frames and `data.js` |
 | `tools/capture.sh` | regenerates the app screenshots from a demo collection (`tools/demo-db.ts`, `tools/shots.json`) |
+| `tools/shots-quran-*.json` | the Quran and khatma screenshots, light and dark, taken with `tools/shoot.mjs` |
+| `film/` | the film: `film.html` draws it on a canvas, `node site/film/render.mjs` renders the wide and tall cuts in both languages with the sound from `sound.mjs`: the nasheed in `film/nasheed.m4a` (or a synthesized hum when that file is absent), the effects in `film/sfx` (Pixabay Content License); neither is in the repository, so add `chime`, `click-soft`, `pop`, `whoosh-cinematic` and `whoosh-short` (`.mp3`) to `film/sfx` before mixing, and recitations from everyayah.com. The nasheed and the effects stay off while the Quran is recited. Drawing and sound read the same timetable in `film.html`, so move an event there and its sound follows. `--sound` replaces only the sound (needs ffmpeg and a connection) |
+| `tools/listen.mjs` | downloads the recitation clips from everyayah.com, with word timings from quran.com, and writes `listen.json` and `readings.json` with their waveforms |
+| `tools/packs.mjs` | takes the shelf's lines from the Market packs into `packs.json` (needs a checkout of the Market repository) |
 | `tools/terminal.sh` | records the agent session and the AI-grading sample with real commands (needs an AI key) |
 | `tools/og/og.html` | the social share image, rendered with `tools/shoot.mjs` |
 | `tools/check.mjs` | loads a page in headless Chromium, scrolls it, reports errors and overflow, saves screenshots |
-| `tools/interact.mjs` | plays the hero's chess and math cards with real clicks and reports the grades |
+| `tools/interact.mjs` | plays the hero field, the film and its sound, the six card types, the recitation clips, the planner, the app tour, the shelf and the developers gallery with real clicks |
 
 The tools need Chromium (`CHROME` overrides the binary) and ImageMagick.
 
-## Phone edition
+## Styles
 
-At widths up to 640 px the landing page uses the app's Score vocabulary: a bottom dock names the current movement and opens a programme sheet; theme cards, drill panels and phone screenshots are swipe rails with a position meter. The founder letter, generator source and exam-method note fold behind explicit controls, and the final feature list is an accordion. All original copy stays available. Desktop keeps its full layouts and expanded content. The same `site.js` powers the real card examples and charts in both compositions.
+The site is black and white like the app, using its Midnight and Daylight themes; colour only marks right, wrong and late. `core.css` holds the fonts, colors, header, footer and buttons for every page. `home.css` is only for the homepage; the other pages also load `site.css`.
 
-The programme supports backdrop/close/Escape dismissal, a focus loop, and a downward swipe from the top. Its links navigate to the original section anchors. The dock appears after the hero actions leave the screen and hides for the closing CTA. The film shortcut plays the existing film; Get Wikae goes to the existing download page. This does not advertise an unreleased mobile install.
+## Checking a change
 
-For browser captures, disable smooth scrolling while positioning a section and check the evaluated scroll position before each shot. A reused top-level `const` in the CDP context throws on later evaluations; wrap capture expressions in an IIFE and fail on `exceptionDetails`. Full-page captures of scroll-revealed content can look empty after late layout shifts: inspect individual sections before diagnosing missing content.
-
-Acceptance: build the site, run `tools/check.mjs` on landing and download at 320/390 and desktop widths, then exercise folding, market tabs/rail scrolling, feature accordion, programme open/close/navigation, and viewport overflow. Check real screenshots separately from DOM assertions. Intentional swipe rails are excluded from the checker's offscreen-descendant warning, while the document overflow check remains active.
+Build the site, then run `tools/check.mjs` on `index.html` at 320, 390 and 1440, `download.html` at 1440 and `sync.html` at 390, as the Pages workflow does. Also answer each card type, move the planner and exam sliders, and switch language and theme. Full-page captures stretch anything sized by the window height, so judge spacing at a real window size.

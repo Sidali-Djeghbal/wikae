@@ -1,0 +1,240 @@
+[
+ {
+  "name": "quran-ar-dark",
+  "url": "/quran",
+  "width": 1280,
+  "height": 880,
+  "scale": 2,
+  "wait": 6000,
+  "lang": "ar",
+  "theme": "midnight",
+  "steps": [
+   "(()=>{for(const q of ['[data-update-button]','[data-update-dot]']){const u=document.querySelector(q);if(u)u.style.display='none';}})()"
+  ],
+  "stepWait": 600
+ },
+ {
+  "name": "exam-ar-dark",
+  "url": "/quran",
+  "width": 1280,
+  "height": 880,
+  "scale": 2,
+  "wait": 2200,
+  "lang": "ar",
+  "theme": "midnight",
+  "steps": [
+   "(()=>{for(const q of ['[data-update-button]','[data-update-dot]']){const u=document.querySelector(q);if(u)u.style.display='none';}})()",
+   "(()=>{const b=[...document.querySelectorAll('button')].find(b=>/امتحان إتمام الجزء|Juz 3-Track Exam/.test(b.textContent));b?.click();})()"
+  ],
+  "stepWait": 600
+ },
+ {
+  "name": "stats-ar-dark",
+  "url": "/stats",
+  "width": 1280,
+  "height": 880,
+  "scale": 2,
+  "wait": 2200,
+  "lang": "ar",
+  "theme": "midnight",
+  "steps": [
+   "(()=>{for(const q of ['[data-update-button]','[data-update-dot]']){const u=document.querySelector(q);if(u)u.style.display='none';}})()"
+  ],
+  "stepWait": 600
+ },
+ {
+  "name": "market-ar-dark",
+  "url": "/market",
+  "width": 1280,
+  "height": 880,
+  "scale": 2,
+  "wait": 11000,
+  "lang": "ar",
+  "theme": "midnight",
+  "steps": [
+   "(()=>{for(const q of ['[data-update-button]','[data-update-dot]']){const u=document.querySelector(q);if(u)u.style.display='none';}})()"
+  ],
+  "stepWait": 600
+ },
+ {
+  "name": "phone-quran-ar-dark",
+  "url": "/quran",
+  "width": 390,
+  "height": 844,
+  "scale": 2,
+  "mobile": true,
+  "wait": 2000,
+  "lang": "ar",
+  "theme": "midnight",
+  "steps": [
+   "(()=>{for(const q of ['[data-update-button]','[data-update-dot]']){const u=document.querySelector(q);if(u)u.style.display='none';}})()",
+   "(()=>{const h=[...document.querySelectorAll('h2,h3')].find(e=>/خططك النشطة|Active Plans/.test(e.textContent));h?.scrollIntoView();window.scrollBy(0,-70);})()"
+  ],
+  "stepWait": 500
+ },
+ {
+  "name": "phone-stats-ar-dark",
+  "url": "/stats",
+  "width": 390,
+  "height": 844,
+  "scale": 2,
+  "mobile": true,
+  "wait": 2000,
+  "lang": "ar",
+  "theme": "midnight",
+  "steps": [
+   "(()=>{for(const q of ['[data-update-button]','[data-update-dot]']){const u=document.querySelector(q);if(u)u.style.display='none';}})()"
+  ],
+  "stepWait": 500
+ },
+ {
+  "name": "quran-en-dark",
+  "url": "/quran",
+  "width": 1280,
+  "height": 880,
+  "scale": 2,
+  "wait": 2200,
+  "lang": "en",
+  "theme": "midnight",
+  "steps": [
+   "(()=>{for(const q of ['[data-update-button]','[data-update-dot]']){const u=document.querySelector(q);if(u)u.style.display='none';}})()"
+  ],
+  "stepWait": 600
+ },
+ {
+  "name": "exam-en-dark",
+  "url": "/quran",
+  "width": 1280,
+  "height": 880,
+  "scale": 2,
+  "wait": 2200,
+  "lang": "en",
+  "theme": "midnight",
+  "steps": [
+   "(()=>{for(const q of ['[data-update-button]','[data-update-dot]']){const u=document.querySelector(q);if(u)u.style.display='none';}})()",
+   "(()=>{const b=[...document.querySelectorAll('button')].find(b=>/امتحان إتمام الجزء|Juz 3-Track Exam/.test(b.textContent));b?.click();})()"
+  ],
+  "stepWait": 600
+ },
+ {
+  "name": "stats-en-dark",
+  "url": "/stats",
+  "width": 1280,
+  "height": 880,
+  "scale": 2,
+  "wait": 2200,
+  "lang": "en",
+  "theme": "midnight",
+  "steps": [
+   "(()=>{for(const q of ['[data-update-button]','[data-update-dot]']){const u=document.querySelector(q);if(u)u.style.display='none';}})()"
+  ],
+  "stepWait": 600
+ },
+ {
+  "name": "market-en-dark",
+  "url": "/market",
+  "width": 1280,
+  "height": 880,
+  "scale": 2,
+  "wait": 11000,
+  "lang": "en",
+  "theme": "midnight",
+  "steps": [
+   "(()=>{for(const q of ['[data-update-button]','[data-update-dot]']){const u=document.querySelector(q);if(u)u.style.display='none';}})()"
+  ],
+  "stepWait": 600
+ },
+ {
+  "name": "phone-quran-en-dark",
+  "url": "/quran",
+  "width": 390,
+  "height": 844,
+  "scale": 2,
+  "mobile": true,
+  "wait": 2000,
+  "lang": "en",
+  "theme": "midnight",
+  "steps": [
+   "(()=>{for(const q of ['[data-update-button]','[data-update-dot]']){const u=document.querySelector(q);if(u)u.style.display='none';}})()",
+   "(()=>{const h=[...document.querySelectorAll('h2,h3')].find(e=>/خططك النشطة|Active Plans/.test(e.textContent));h?.scrollIntoView();window.scrollBy(0,-70);})()"
+  ],
+  "stepWait": 500
+ },
+ {
+  "name": "phone-stats-en-dark",
+  "url": "/stats",
+  "width": 390,
+  "height": 844,
+  "scale": 2,
+  "mobile": true,
+  "wait": 2000,
+  "lang": "en",
+  "theme": "midnight",
+  "steps": [
+   "(()=>{for(const q of ['[data-update-button]','[data-update-dot]']){const u=document.querySelector(q);if(u)u.style.display='none';}})()"
+  ],
+  "stepWait": 500
+ },
+ {
+  "name": "phone-exam-ar-dark",
+  "url": "/quran",
+  "width": 390,
+  "height": 844,
+  "scale": 2,
+  "wait": 2200,
+  "lang": "ar",
+  "theme": "midnight",
+  "steps": [
+   "(()=>{for(const q of ['[data-update-button]','[data-update-dot]']){const u=document.querySelector(q);if(u)u.style.display='none';}})()",
+   "(()=>{const b=[...document.querySelectorAll('button')].find(b=>/امتحان إتمام الجزء|Juz 3-Track Exam/.test(b.textContent));b?.click();})()"
+  ],
+  "stepWait": 600,
+  "mobile": true
+ },
+ {
+  "name": "phone-market-ar-dark",
+  "url": "/market",
+  "width": 390,
+  "height": 844,
+  "scale": 2,
+  "wait": 11000,
+  "lang": "ar",
+  "theme": "midnight",
+  "steps": [
+   "(()=>{for(const q of ['[data-update-button]','[data-update-dot]']){const u=document.querySelector(q);if(u)u.style.display='none';}})()"
+  ],
+  "stepWait": 600,
+  "mobile": true
+ },
+ {
+  "name": "phone-exam-en-dark",
+  "url": "/quran",
+  "width": 390,
+  "height": 844,
+  "scale": 2,
+  "wait": 2200,
+  "lang": "en",
+  "theme": "midnight",
+  "steps": [
+   "(()=>{for(const q of ['[data-update-button]','[data-update-dot]']){const u=document.querySelector(q);if(u)u.style.display='none';}})()",
+   "(()=>{const b=[...document.querySelectorAll('button')].find(b=>/امتحان إتمام الجزء|Juz 3-Track Exam/.test(b.textContent));b?.click();})()"
+  ],
+  "stepWait": 600,
+  "mobile": true
+ },
+ {
+  "name": "phone-market-en-dark",
+  "url": "/market",
+  "width": 390,
+  "height": 844,
+  "scale": 2,
+  "wait": 11000,
+  "lang": "en",
+  "theme": "midnight",
+  "steps": [
+   "(()=>{for(const q of ['[data-update-button]','[data-update-dot]']){const u=document.querySelector(q);if(u)u.style.display='none';}})()"
+  ],
+  "stepWait": 600,
+  "mobile": true
+ }
+]

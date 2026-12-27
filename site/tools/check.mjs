@@ -84,6 +84,8 @@ if (missingLang?.length) problems.push("missing bilingual [data-lang] in section
 const h = await evaluate("document.documentElement.scrollHeight");
 const shot = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true, clip: { x: 0, y: 0, width, height: h, scale: 1 } });
 writeFileSync(`${OUT}/full.png`, Buffer.from(shot.result.data, "base64"));
+// The release lookup is rate-limited by GitHub, and the pages fall back without it.
+for (let i = problems.length; i--; ) if (problems[i].includes("api.github.com")) problems.splice(i, 1);
 console.log(JSON.stringify({ page: PAGE, width, height: h, problems }, null, 1));
 if (problems.length) process.exitCode = 1;
 ws.close(); chrome.kill(); await sleep(300);

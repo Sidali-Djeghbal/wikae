@@ -1,31 +1,11 @@
 // Download page: picks the visitor's OS, shows the matching commands, theme toggle, and language toggle.
-import { initThemeToggle } from "./theme.js";
-import { initLanguageToggle } from "./i18n.js";
+import { initHeader } from "./header.js";
+import { latestRelease } from "./release.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 
-const nav = $("#nav");
-let lastY = Math.max(0, scrollY);
-const onScroll = () => {
-  const y = Math.max(0, scrollY);
-  nav.classList.toggle("scrolled", y > 8);
-  if (y <= 80) {
-    nav.classList.remove("nav-hidden");
-    lastY = y;
-  } else if (y > lastY + 12) {
-    nav.classList.add("nav-hidden");
-    lastY = y;
-  } else if (y < lastY - 2) {
-    nav.classList.remove("nav-hidden");
-    lastY = y;
-  }
-};
-addEventListener("scroll", onScroll, { passive: true });
-nav.addEventListener("focusin", () => nav.classList.remove("nav-hidden"));
-onScroll();
-initThemeToggle();
-initLanguageToggle();
+initHeader();
 
 const revealer = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && (e.target.classList.add("in"), revealer.unobserve(e.target))), { rootMargin: "0px 0px -8% 0px" });
 $$("[data-reveal]").forEach((el) => revealer.observe(el));
@@ -33,7 +13,7 @@ $$("[data-reveal]").forEach((el) => revealer.observe(el));
 const OS = {
   mac: {
     note: "With Homebrew, or the installer from <a href=\"https://nodejs.org/en/download\">nodejs.org</a>.",
-    noteAr: "عبر Homebrew، أو المثبّت الرسمي من <a href=\"https://nodejs.org/en/download\">nodejs.org</a>.",
+    noteAr: "عبر Homebrew، أو من موقع <a href=\"https://nodejs.org/en/download\">nodejs.org</a>.",
     cmd: ["brew install node", "node --version   # v24 or newer"],
     cmdAr: ["brew install node", "node --version   # الإصدار 24 أو أحدث"],
     ps: "$ ",
@@ -100,6 +80,11 @@ function show(os) {
 $$("[data-os]").forEach((b) => b.addEventListener("click", () => show(b.dataset.os)));
 window.addEventListener("wikae-lang-change", () => show(currentOs));
 
+// Installers only show when the latest release really has them; until then the source steps lead.
+latestRelease().then((r) => {
+  for (const os of Object.keys(OS)) if (r?.[os]?.length) $("[data-panel]").classList.add(`has-${os}`);
+});
+
 // The terminal steps open on request.
 $$("[data-term-toggle]").forEach((b) =>
   b.addEventListener("click", () => {
@@ -131,11 +116,11 @@ macChip().then((chip) => {
   [main.href, alt.href] = [alt.href, main.href];
   const mainAr = main.querySelector('[data-lang="ar"]');
   const mainEn = main.querySelector('[data-lang="en"]');
-  if (mainAr) mainAr.textContent = "تحميل لأجهزة Mac بمعالج Intel";
+  if (mainAr) mainAr.textContent = "نزّل لأجهزة Mac بمعالج Intel";
   if (mainEn) mainEn.textContent = "Download for Intel Mac";
   const altAr = alt.querySelector('[data-lang="ar"]');
   const altEn = alt.querySelector('[data-lang="en"]');
-  if (altAr) altAr.textContent = "جهاز Mac بمعالج Apple Silicon (M1 أو أحدث)؟ اضغط هنا";
+  if (altAr) altAr.textContent = "جهازك بمعالج Apple Silicon؟";
   if (altEn) altEn.textContent = "Mac with Apple Silicon (M1 or newer)?";
 });
 show(OS[location.hash.slice(1)] ? location.hash.slice(1) : detect());

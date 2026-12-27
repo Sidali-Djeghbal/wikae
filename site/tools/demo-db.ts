@@ -6,6 +6,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Etude } from "../../src/core/engine.ts";
 import { loadTypeDir } from "../../src/core/types.ts";
+import { completeJuzExam, createKhatmaPlan, logKhatmaProgress } from "../../src/core/khatma.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const out = process.argv[2];
@@ -60,6 +61,10 @@ const gharib = [
 ];
 gharib.forEach(([q, a], i) => add("غريب القرآن وتفسيره::جزء عمّ", `demo.gharib.${i}`, "basic", { front: q, back: a }, ["غريب-القرآن", "جزء-عم"]));
 
+// One real item of each new Quran type, from the showcase pack.
+const showcase = JSON.parse(readFileSync(join(root, "examples/showcase.pack.json"), "utf8")).items as any[];
+for (const i of showcase) if (/^quran-(context|qiraat|stories|surah-groups|tadabbur)$/.test(i.type)) items.push({ ...i, deck: "إتقان القرآن::الربط والتدبر والقراءات" });
+
 etude.importPack({ etude: "pack/1", name: "Wikae Demo", items });
 
 // Three months of history: each card is introduced on some day, then reviewed whenever it came
@@ -90,6 +95,16 @@ for (let day = 0; day <= 92; day++) {
   }
 }
 etude.updateDeck("متشابهات القرآن", { config: { deadline: new Date(Date.now() + 16 * DAY).toISOString() } });
+// Two running Khatma plans and a passed Juz exam for the Quran workspace.
+const isoDay = (n: number) => { const d = new Date(Date.now() + n * DAY); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const amma = createKhatmaPlan(etude, { presetId: "tathbeet_juz_amma", startDate: isoDay(-9) });
+for (const n of [-9, -7, -5, -4, -2, -1]) logKhatmaProgress(etude, amma.id, { rub: 1, date: isoDay(n) });
+const five = createKhatmaPlan(etude, { presetId: "review_5_juz", startDate: isoDay(-6), riwayah: "warsh", warshBadal: "tawassut" });
+for (let n = -6; n <= -1; n++) logKhatmaProgress(etude, five.id, { rub: 3, date: isoDay(n) });
+const answers = (track: "memorization" | "tajweed" | "tadabbur", ...scores: number[]) => scores.map((score) => ({ track, score }));
+completeJuzExam(etude, { juz: 26, planId: five.id, answers: [...answers("memorization", 1, 1, 1, 0.8), ...answers("tajweed", 1, 1, 0.65, 0.65), ...answers("tadabbur", 1, 1, 1, 0.65)] });
+completeJuzExam(etude, { juz: 27, planId: five.id, answers: [...answers("memorization", 1, 1, 1, 1), ...answers("tajweed", 1, 1, 1, 0.65), ...answers("tadabbur", 1, 1, 0.65, 1)] });
+
 const quranCard = (etude.search("type:quran-mutashabihat", { limit: 1 }) as any).rows?.[0]?.cardId ?? 1;
 console.log(JSON.stringify({ cards: pool.length, quranCard, reviews: (etude as any).db.get("SELECT COUNT(*) AS n FROM reviews").n }));
 etude.close();

@@ -1,136 +1,99 @@
 <!--
-title: المزامنة المشفرة · Sync
-description: مزامنة مشفرة وشاملة بين أجهزتك لمجموعات وِكَاء، مع إمكانية المزامنة المحلية والاستضافة الذاتية مجاناً.
+title: المزامنة · Sync
+description: راجع على أكثر من حاسوب، وتبقى بطاقاتك وسجل مراجعتك متطابقة ومشفّرة. عبر مجلد مشترك أو خادم مزامنة.
 -->
 <div data-lang="ar">
 <section class="pg-hero">
   <div class="wrap">
-    <p class="opus fade-up">المزامنة <span>مجموعة واحدة على جميع أجهزتك</span></p>
-    <h1 class="fade-up" style="animation-delay:.1s">احفظ على هاتفك. وتابع مراجعتك على حاسوبك.</h1>
-    <p class="lede fade-up" style="animation-delay:.2s">تتيح لك مزامنة وِكَاء إبقاء حزمك وبطاقاتك ومراجعاتك وملفاتك الصوتية متطابقة عبر جميع أجهزتك. التشفير طرفاً لطرف: تُشفر بياناتك على جهازك قبل إرسالها، ومفاتيح فك التشفير ملكك وحدك.</p>
-    <div class="hero-cta fade-up" style="animation-delay:.3s">
-      <a class="btn btn-primary btn-lg" href="#self-host">خيارات المزامنة الحرة</a>
-      <a class="textlink" href="#features">كيف تعمل المزامنة؟ <span aria-hidden="true">←</span></a>
+    <h1>راجع من أي حاسوب، وتابع من حيث وقفت</h1>
+    <p class="lede">تنقل المزامنة بطاقاتك وسجل مراجعتك بين أجهزتك مشفّرة، ولا يفتحها إلا كلمة مرورك أو مفتاح الاسترداد.</p>
+    <div class="hero-cta">
+      <a class="btn btn-primary btn-lg" href="#self-host">طريقة الإعداد</a>
+      <a class="textlink" href="#features">ما الذي يُزامَن؟</a>
     </div>
   </div>
 </section>
 
 <section class="pg-section" id="features">
   <div class="wrap pg-grid">
-    <div class="pg-col">
-      <p class="opus">أولاً <span>المزايا</span></p>
-      <h2>مجموعتك معك في كل مكان</h2>
-    </div>
+    <div class="pg-col"><h2>ما الذي يُزامَن؟</h2></div>
     <ul class="pg-points">
-      <li><b>مزامنة كل شيء:</b> الحزم، والبطاقات، وسجل المراجعات، والتسجيلات الصوتية، والوسوم، وأنواع البطاقات المخصصة.</li>
-      <li><b>تعمل دون إنترنت:</b> يحتفظ كل جهاز بنسخته الكاملة دون الحاجة لاتصال مستمر، وتُرسل التحديثات عند الاتصال مجدداً.</li>
-      <li><b>حل ذكي للتضارب:</b> إذا راجعت على هاتفك وحاسوبك دون اتصال، تُدمج المراجعات معاً وتُعاد جدولة المواعيد بناءً على كامل السجل.</li>
-      <li><b>مزامنة هادئة:</b> تعمل المزامنة في الخلفية بهدوء وسلاسة دون مقاطعة جلسات الحفظ.</li>
+      <li><b>البطاقات والسجل:</b> الرزم والبطاقات والوسوم والصوتيات وأنواع البطاقات وكل مراجعة سجّلتها.</li>
+      <li><b>المراجعة دون اتصال:</b> على كل جهاز نسخة كاملة. راجع متى شئت، وتُنقل مراجعاتك عند عودة الاتصال.</li>
+      <li><b>المراجعة على جهازين معاً:</b> تُحفظ مراجعات الجهازين كلها، ثم تُحسب المواعيد من السجل كاملاً.</li>
+      <li><b>ما يبقى على جهازك:</b> مفاتيح الذكاء الاصطناعي وإعداداته ومحادثاتك مع المساعد لا تُزامَن.</li>
     </ul>
   </div>
 </section>
 
 <section class="pg-section">
   <div class="wrap pg-grid">
-    <div class="pg-col">
-      <p class="opus">ثانياً <span>التشفير التام</span></p>
-      <h2>تشفير كامل: بياناتك في أمان تام</h2>
-    </div>
+    <div class="pg-col"><h2>كيف تُشفّر بياناتك؟</h2></div>
     <div class="pg-prose">
-      <p>عند إعداد المزامنة، يُنشئ جهازك مفتاح تشفير عشوائياً. كل ما يغادر الجهاز يُقفل به أولاً: نصوص البطاقات، والإجابات، والصوتيات، وأسماء الحزم. لا يستطيع أي طرف ثالث قراءة بياناتك.</p>
-      <p>المفتاح نفسه لا يُخزن على أي خادم. ولفتح المجموعة على جهاز آخر، تُشفر المفاتيح بكلمة مرور المزامنة ومفتاح الاسترداد الذي تدونه عندك. وبذلك تكون بياناتك محمية تماماً.</p>
-      <p class="fineprint">يعتمد نظام التشفير على خوارزمية AES-256-GCM القياسية مع اشتقاق المفاتيح عبر Argon2id.</p>
+      <p>يولّد جهازك الأول مفتاحاً عشوائياً، ويشفّر به البطاقات والإجابات والصوتيات وأسماء الرزم قبل أن تغادره. فلا يرى المجلد المشترك ولا الخادم إلا بيانات مشفّرة.</p>
+      <p>ولفتحها على جهاز آخر تكتب كلمة مرور المزامنة أو مفتاح الاسترداد. يظهر لك مفتاح الاسترداد مرة واحدة، فاحفظه في مكان آمن: إن فقدت الاثنين فلا سبيل إلى فتح النسخة المشفّرة.</p>
+      <p class="fineprint">التشفير بخوارزمية AES-256-GCM، واشتقاق المفتاح من كلمة المرور بخوارزمية Argon2id.</p>
     </div>
   </div>
 </section>
 
 <section class="pg-section" id="self-host">
   <div class="wrap pg-grid">
-    <div class="pg-col">
-      <p class="opus">ثالثاً <span>استضافة حرة ومحلية</span></p>
-      <h2>المزامنة المحلية والاستضافة الذاتية</h2>
-    </div>
+    <div class="pg-col"><h2>طريقتان للمزامنة</h2></div>
     <div class="pg-prose">
-      <p>وِكَاء مفتوح المصدر بالكامل، وخادم المزامنة متاح لك بحرية لتشغيله على حاسوبك الشخصي أو خادمك الخاص (VPS) دون أي قيود على حجم التخزين.</p>
-      <p>يمكنك أيضاً المزامنة محلياً عبر مجلد مشترك (Syncthing، أو قرص شبكي منزلي، أو سحابة خاصة)، لتحصل على المزامنة المشفرة نفسها دون الحاجة لخادم وسيط.</p>
-      <p><a class="textlink" href="https://github.com/Sidali-Djeghbal/wikae">مستودع المشروع على GitHub <span aria-hidden="true">←</span></a></p>
-    </div>
-  </div>
-</section>
-
-<section class="cta">
-  <div class="wrap">
-    <h2>هل لديك استفسار؟</h2>
-    <p class="cta-sub">تفضل بالتواصل معنا وسنجيبك بكل سرور.</p>
-    <div class="hero-cta">
-      <a class="btn btn-primary btn-lg" href="support">صفحة الدعم والمساعدة</a>
+      <h3>مجلد مشترك</h3>
+      <p>لا يحتاج إلى حساب. اختر على كل حاسوب مجلداً ينقله Syncthing أو قرص الشبكة أو خدمة التخزين التي تستعملها، ثم أنشئ كلمة مرور المزامنة على الجهاز الأول وافتح بها بقية الأجهزة.</p>
+      <h3>خادم مزامنة</h3>
+      <p>اكتب عنوان الخادم في الإعدادات، وسجّل الدخول ببريدك ورمز التحقق، ثم أنشئ كلمة مرور المزامنة.</p>
+      <p><a class="textlink" href="https://github.com/Sidali-Djeghbal/wikae/blob/main/docs/sync.md">تفاصيل المزامنة في التوثيق</a></p>
     </div>
   </div>
 </section>
 </div>
-
 <div data-lang="en">
 <section class="pg-hero">
   <div class="wrap">
-    <p class="opus fade-up">Sync <span>One collection, every device</span></p>
-    <h1 class="fade-up" style="animation-delay:.1s">Practice on your phone. Continue on your desk.</h1>
-    <p class="lede fade-up" style="animation-delay:.2s">Wikae Sync keeps your decks, cards, audio recitations, and review histories consistent across all your devices. End-to-end encrypted: your collection is secured on your device before transmission, and only you hold the keys.</p>
-    <div class="hero-cta fade-up" style="animation-delay:.3s">
-      <a class="btn btn-primary btn-lg" href="#self-host-en">Free Sync Options</a>
-      <a class="textlink" href="#features-en">How Sync works <span aria-hidden="true">→</span></a>
+    <h1>Review on any computer, pick up where you stopped</h1>
+    <p class="lede">Sync carries your cards and review history between your devices, encrypted. Only your password or recovery key can open them.</p>
+    <div class="hero-cta">
+      <a class="btn btn-primary btn-lg" href="#self-host-en">How to set it up</a>
+      <a class="textlink" href="#features-en">What gets synced?</a>
     </div>
   </div>
 </section>
 
 <section class="pg-section" id="features-en">
   <div class="wrap pg-grid">
-    <div class="pg-col">
-      <p class="opus">I. <span>Features</span></p>
-      <h2>Your collection on all your devices.</h2>
-    </div>
+    <div class="pg-col"><h2>What gets synced?</h2></div>
     <ul class="pg-points">
-      <li><b>Everything you make:</b> Decks, cards, reviews, audio recitations, custom card types, and study settings.</li>
-      <li><b>Offline-first:</b> Each device maintains a complete local copy and functions without connection. Updates synchronize when back online.</li>
-      <li><b>Seamless conflict resolution:</b> If you review offline across two devices, both review logs are preserved and rescheduled accurately.</li>
-      <li><b>Quiet operation:</b> Background sync keeps devices up to date without interrupting your memorization flow.</li>
+      <li><b>Cards and history:</b> decks, cards, tags, audio, card types and every review you’ve logged.</li>
+      <li><b>Reviewing offline:</b> each device has a full copy. Review whenever you like; it catches up when you’re back online.</li>
+      <li><b>Two devices at once:</b> both sets of reviews are kept, and dates are worked out from the full history.</li>
+      <li><b>What stays put:</b> AI keys, AI settings and your chats with the assistant are not synced.</li>
     </ul>
   </div>
 </section>
 
 <section class="pg-section">
   <div class="wrap pg-grid">
-    <div class="pg-col">
-      <p class="opus">II. <span>End-to-end encryption</span></p>
-      <h2>Zero-knowledge privacy by design.</h2>
-    </div>
+    <div class="pg-col"><h2>How is it encrypted?</h2></div>
     <div class="pg-prose">
-      <p>When you configure Sync, your device generates a random encryption key. Everything leaving your device is secured with this key first: verse cards, responses, audio, and deck names.</p>
-      <p>The key itself is never transmitted unencrypted. Unlocking your collection on another device uses your sync password and personal recovery key, ensuring third parties cannot access your study data.</p>
-      <p class="fineprint">Built using robust AES-256-GCM encryption with Argon2id key derivation.</p>
+      <p>Your first device creates a random key and uses it to encrypt cards, answers, audio and deck names before they leave. The shared folder or server only ever holds encrypted data.</p>
+      <p>To open them on another device you enter your Sync password or recovery key. The recovery key is shown once, so keep it somewhere safe: if you lose both, the encrypted copy can’t be opened.</p>
+      <p class="fineprint">AES-256-GCM encryption, with the password key derived by Argon2id.</p>
     </div>
   </div>
 </section>
 
 <section class="pg-section" id="self-host-en">
   <div class="wrap pg-grid">
-    <div class="pg-col">
-      <p class="opus">III. <span>Self-hosting & local sync</span></p>
-      <h2>Run your own sync server freely.</h2>
-    </div>
+    <div class="pg-col"><h2>Two ways to sync</h2></div>
     <div class="pg-prose">
-      <p>Wikae is fully open source. You can run the sync server freely on your own computer or home server with zero limits on disk storage.</p>
-      <p>You can also synchronize via a shared folder (Syncthing, local network drive, or private cloud) with full encryption without needing an external relay server.</p>
-      <p><a class="textlink" href="https://github.com/Sidali-Djeghbal/wikae">Wikae on GitHub <span aria-hidden="true">→</span></a></p>
-    </div>
-  </div>
-</section>
-
-<section class="cta">
-  <div class="wrap">
-    <h2>Questions about Sync?</h2>
-    <p class="cta-sub">Reach out to us and we'll gladly assist.</p>
-    <div class="hero-cta">
-      <a class="btn btn-primary btn-lg" href="support">Support Page</a>
+      <h3>A shared folder</h3>
+      <p>No account needed. On each computer choose a folder that Syncthing, a network drive or your storage service already copies. Create a Sync password on the first device, then use it to unlock the others.</p>
+      <h3>A sync server</h3>
+      <p>Enter the server’s address in Settings, sign in with your email and a code, then create a Sync password.</p>
+      <p><a class="textlink" href="https://github.com/Sidali-Djeghbal/wikae/blob/main/docs/sync.md">Sync in the documentation</a></p>
     </div>
   </div>
 </section>

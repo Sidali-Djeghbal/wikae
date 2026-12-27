@@ -1,0 +1,380 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Wikae film</title>
+<style>
+  @font-face { font-family: "Amiri Quran"; src: url("../src/assets/fonts/amiri-quran.woff2"); }
+  @font-face { font-family: "Plex"; font-weight: 400; src: url("../src/assets/fonts/ibm-plex-sans-arabic-400-arabic.woff2"); unicode-range: U+0600-06FF, U+FB50-FDFF, U+FE70-FEFC; }
+  @font-face { font-family: "Plex"; font-weight: 400; src: url("../src/assets/fonts/ibm-plex-sans-arabic-400-latin.woff2"); unicode-range: U+0000-02DC, U+2000-2212; }
+  @font-face { font-family: "Plex"; font-weight: 600; src: url("../src/assets/fonts/ibm-plex-sans-arabic-600-arabic.woff2"); unicode-range: U+0600-06FF, U+FB50-FDFF, U+FE70-FEFC; }
+  @font-face { font-family: "Plex"; font-weight: 600; src: url("../src/assets/fonts/ibm-plex-sans-arabic-600-latin.woff2"); unicode-range: U+0000-02DC, U+2000-2212; }
+  @font-face { font-family: "Amiri"; src: url("../src/assets/fonts/amiri-400-arabic.woff2"); }
+  html, body { margin: 0; background: #0a0a0a; }
+  canvas { display: block; width: 100vw; height: auto; }
+</style>
+<canvas id="c"></canvas>
+<script type="module">
+// The hero film, drawn frame by frame. One cord runs through it and becomes the shape each
+// scene is about; what the scenes say comes from the app: its planner, its cards, its exam rule.
+// film.html?w=1920&h=1080&lang=en plays it live; render.mjs calls draw(t) for each frame.
+import { planProgress, examVerdict, portion, pagesAr, linesAr } from "../src/assets/plan.js";
+const get = async (p) => (await fetch(p)).json();
+const [packs, listen, core] = await Promise.all([get("../packs.json"), get("../listen.json"), get("data.json")]);
+const q = new URLSearchParams(location.search);
+const W = Number(q.get("w") ?? 1920), H = Number(q.get("h") ?? 1080), tall = H > W, en = q.get("lang") === "en";
+const c = document.getElementById("c"), x = c.getContext("2d");
+c.width = W; c.height = H;
+const S = tall ? W / 1080 : H / 1080, CX = W / 2, CY = H / 2 + (tall ? 90 : 78) * S, TAU = Math.PI * 2, N = 520, MORPH = 1.25;
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const ease = (p) => { p = clamp(p); return p < 0.5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2; };
+const smooth = (p) => { p = clamp(p); return p * p * (3 - 2 * p); };
+/** An arrival: quick, with a slight overshoot. Its sound belongs at `t`. */
+const land = (l, t, d = 0.36) => { const p = clamp((l - t + 0.06) / d) - 1; return 1 + 2.4 * p ** 3 + 1.4 * p ** 2; };
+const show = (l, t, d = 0.22) => smooth((l - t + 0.06) / d);
+/** A button giving way under a tap at `t`. */
+const press = (l, t) => 1 - 0.055 * Math.exp(-(((l - t) / 0.075) ** 2));
+const mix = (a, b, p) => a + (b - a) * p;
+const INK = "#fafafa", BG = "#0a0a0a", BAD = "#e5b567";
+const tr = (ar, e) => (en ? e : ar);
+
+const MARK = "M 674.625 153.25 L 674.625 123.496094 C 674.625 107.390625 688.328125 93.734375 704.480469 93.734375 L 734.328125 93.734375 L 734.328125 123.496094 C 734.328125 139.59375 720.621094 153.25 704.480469 153.25 Z M 645.019531 212.53125 L 645.019531 242.292969 L 704.480469 242.292969 C 770.050781 242.292969 823.640625 188.871094 823.640625 123.496094 L 823.640625 4.691406 L 704.480469 4.691406 C 638.902344 4.691406 585.316406 58.113281 585.316406 123.496094 L 585.316406 182.769531 L 645.019531 182.769531 Z M 674.625 212.53125 L 674.625 182.769531 L 704.480469 182.769531 C 737.019531 182.769531 763.929688 155.933594 763.929688 123.496094 L 763.929688 64.214844 L 704.480469 64.214844 C 671.933594 64.214844 645.019531 91.042969 645.019531 123.496094 L 645.019531 153.25 L 615.164062 153.25 L 615.164062 123.496094 C 615.164062 74.460938 655.292969 34.453125 704.480469 34.453125 L 793.785156 34.453125 L 793.785156 123.496094 C 793.785156 172.28125 753.417969 212.53125 704.480469 212.53125 Z";
+const markPath = new Path2D(MARK), MS = 2 * S;
+const outline = document.createElementNS("http://www.w3.org/2000/svg", "path");
+outline.setAttribute("d", "M" + MARK.split("M")[2]);
+const len = outline.getTotalLength(), LY = H / 2;
+
+// ---- scenes: [seconds, title, line]
+const SCENES = [
+  [3.5],
+  [10, tr("خطة الختمة", "Khatma plan"), tr("حدّد الأجزاء والمدة، ويُقسَّم الورد على أيامك", "Set the juz and the days; your portion is worked out")],
+  [20.6, tr("المتشابهات", "Look-alike verses"), tr("أكمل موضع الاختلاف، ثم اقرأ ضابطه", "Complete the wording that differs, then read why")],
+  [11, tr("التجويد بالسماع", "Tajweed by ear"), tr("استمع إلى القارئ، ثم سمِّ الحكم", "Listen to the reciter, then name the rule")],
+  [20, tr("حفص وورش", "Hafs and Warsh"), tr("راجع بالرواية التي تقرأ بها", "Review in the riwayah you recite")],
+  [8, tr("امتحان الجزء", "Juz exam"), tr("ثلاثة محاور، ولا نجاح مع ضعف في أحدها", "Three pillars, and none may fall behind")],
+  [7.5, tr("مواعيد المراجعة", "Review timing"), tr("كلما رسخ الموضع تباعدت مراجعته", "The firmer a verse, the longer until its next review")],
+  [9, tr("المتون والأحاديث", "Classical texts"), tr("خذ كتاباً من الرف، وأكمل ما خفي من سطوره", "Take a book off the shelf and complete its lines")],
+  [4.5],
+];
+const START = SCENES.reduce((a, [d]) => [...a, a.at(-1) + d], [0]), DUR = START.at(-1), COUNT = SCENES.length;
+
+// When things happen, in seconds into each scene. The drawing and the sound both read this table.
+const PLAN_AT = { pick: 0.45, sheet: (i) => 0.8 + i * 0.09, days: [2.1, 2.5], late: 4.95, count: [5.35, 1.3] };
+const ALIKE_AT = { options: 1.3, choose: 3.2, fly: [3.45, 0.75], second: 12.75, why: 15.2 };
+const HEAR_AT = { recite: 0.5, from: 0.25, choose: 8.2 };
+const RIW_AT = { turn: 9.2, first: 1, second: 10.2 };
+const EXAM_AT = { bar: (i) => 0.35 + i * 0.55, run: 0.95, total: [2.7, 0.95], verdict: 3.75 };
+const SHELF_AT = { book: (i) => 0.25 + i * 0.13, take: 1.75, open: [2.05, 0.8], line: (i) => 3.75 + i * 0.85 };
+
+// ---- shared drawing
+const font = (px, w = 400, f = "Plex") => { x.font = `${w} ${Math.round(px * S)}px ${f}`; };
+function text(s, px, py, { size = 34, weight = 400, alpha = 1, align = "center", color = INK, face = "Plex", rtl = !en, max } = {}) {
+  if (alpha <= 0) return;
+  x.direction = rtl ? "rtl" : "ltr"; x.textAlign = align; x.textBaseline = "middle"; x.globalAlpha = alpha; x.fillStyle = color;
+  font(size, weight, face); if (max && x.measureText(s).width > max) font(size * max / x.measureText(s).width, weight, face);
+  x.fillText(s, px, py); x.globalAlpha = 1;
+}
+const verse = (s, px, py, o = {}) => text(s, px, py, { size: tall ? 58 : 68, face: '"Amiri Quran"', rtl: true, ...o });
+function box(px, py, w, h, r, { fill, line, alpha = 1, lw = 2 } = {}) {
+  if (alpha <= 0) return;
+  x.globalAlpha = alpha; x.beginPath(); x.roundRect(px - w / 2, py - h / 2, w, h, r);
+  if (fill) { x.fillStyle = fill; x.fill(); } if (line) { x.strokeStyle = line; x.lineWidth = lw * S; x.stroke(); }
+  x.globalAlpha = 1;
+}
+function tick(px, py, r, p, color = INK) {
+  if (p <= 0) return;
+  x.save(); x.strokeStyle = color; x.lineWidth = r * 0.28; x.lineCap = x.lineJoin = "round"; x.setLineDash([r * 2.6 * p, r * 9]);
+  x.beginPath(); x.moveTo(px - r * 0.6, py + r * 0.05); x.lineTo(px - r * 0.12, py + r * 0.5); x.lineTo(px + r * 0.7, py - r * 0.5); x.stroke(); x.restore();
+}
+const pill = (s, px, py, w, { on = 0, alpha = 1, size = 32, h = 82, face, dim = 1, z = 1 } = {}) => {
+  if (z !== 1) { x.save(); x.translate(px, py); x.scale(z, z); x.translate(-px, -py); }
+  box(px, py, w, h * S, h * 0.3 * S, { fill: `rgba(250,250,250,${mix(0.05, 1, on)})`, line: `rgba(250,250,250,${mix(0.28, 1, on)})`, alpha: alpha * dim });
+  text(s, px, py + (face ? 4 * S : 0), { size, weight: face ? 400 : 600, alpha: alpha * dim, color: on > 0.5 ? BG : INK, face: face ?? "Plex", rtl: face ? true : !en });
+  if (z !== 1) x.restore();
+};
+const num = (v, d = 1) => (Math.round(v * 10 ** d) / 10 ** d).toFixed(d);
+
+// ---- 1. the plan: review_5_juz, 15 days, two of them missed
+const PLAN = core.presets.find((p) => p.id === "review_5_juz"), PR = { fromJuz: PLAN.fromJuz, toJuz: PLAN.toJuz, days: PLAN.durationDays };
+const total = (PR.toJuz - PR.fromJuz + 1) * 8, perDay = total / PR.days;
+const RAD = (tall ? 300 : 290) * S;
+const planAt = (day, missed) => planProgress({ ...PR, day, completedRub: perDay * (day - 1 - missed) }, core.pages);
+const P0 = planAt(1, 0), P1 = planAt(8, 2);
+const Q0 = portion(P0.dailyRub, P0.totalRub, P0.totalPages), Q1 = portion(P1.dailyRub, P1.totalRub, P1.totalPages);
+// today's portion as pages of fifteen lines
+function sheets(px, py, all, k, l) {
+  for (let i = 0; i < 9; i++) {
+    const cx = px + (en ? 1 : -1) * ((i % 3) - 1) * 142 * S, cy = py + (Math.floor(i / 3) - 1) * 196 * S, w = 122 * S, h = 176 * S, p = show(l, PLAN_AT.sheet(i)), z = Math.max(0.01, mix(0.8, 1, land(l, PLAN_AT.sheet(i))));
+    x.save(); x.translate(cx, cy); x.scale(z, z); x.translate(-cx, -cy);
+    box(cx, cy, w, h, 8 * S, { line: "rgba(250,250,250,.28)", fill: "#111", alpha: k * p });
+    for (let j = 0; j < 15; j++) { x.globalAlpha = k * p * (i * 15 + j < all ? 0.95 : 0.12); x.fillStyle = INK; x.fillRect(cx - w * 0.39, cy - h * 0.42 + j * h * 0.06, w * 0.78, 4.4 * S); }
+    x.restore();
+  }
+  x.globalAlpha = 1;
+}
+const ring = (u) => { const a = -TAU / 4 - u * TAU; return [CX + Math.cos(a) * RAD, CY + Math.sin(a) * RAD]; };
+const dayAt = (l) => 1 + 7 * smooth((l - PLAN_AT.days[0]) / PLAN_AT.days[1]), linesAt = (l) => Math.round(mix(Q0.all, Q1.all, ease((l - PLAN_AT.count[0]) / PLAN_AT.count[1])));
+function plan(l, k) {
+  const pick = show(l, PLAN_AT.pick), day = dayAt(l), late = show(l, PLAN_AT.late), done = perDay * (day - 1 - 2 * smooth((day - 6) / 2));
+  for (let i = 0; i < 30; i++) {
+    const a0 = -TAU / 4 - (i / 30) * TAU, gap = 0.026, inPlan = i + 1 >= PR.fromJuz && i + 1 <= PR.toJuz, r = RAD + 46 * S;
+    x.lineCap = "butt"; x.lineWidth = 30 * S; x.strokeStyle = INK;
+    x.globalAlpha = k * (inPlan ? mix(0.1, 0.3, pick) : 0.1); x.beginPath(); x.arc(CX, CY, r, a0 - gap, a0 - TAU / 30 + gap, true); x.stroke();
+    const f = inPlan ? clamp((done - (i + 1 - PR.fromJuz) * 8) / 8) : 0;
+    if (f > 0) { x.globalAlpha = k; x.beginPath(); x.arc(CX, CY, r, a0 - gap, a0 - gap - (TAU / 30 - 2 * gap) * f, true); x.stroke(); }
+    x.globalAlpha = 1; x.lineCap = "round";
+    const m = a0 - TAU / 60;
+    text(String(i + 1), CX + Math.cos(m) * (RAD + 88 * S), CY + Math.sin(m) * (RAD + 88 * S), { size: 21, alpha: k * (inPlan ? mix(0.4, 1, pick) : 0.4), weight: 600 });
+  }
+  const all = linesAt(l), pages = Math.floor(all / 15), lines = all % 15;
+  text(String(pages), CX, CY - 96 * S, { size: 150, weight: 600, alpha: k * pick });
+  text(tr(pagesAr(pages).replace(/^\d+ /, ""), "pages"), CX, CY + 4 * S, { size: 42, weight: 600, alpha: k * pick });
+  if (lines) text(tr(`و${linesAr(lines, true)}`, `and ${lines} line${lines > 1 ? "s" : ""}`), CX, CY + 62 * S, { size: 36, alpha: k * pick * 0.8 });
+  if (!tall) sheets(CX + (en ? 1 : -1) * 690 * S, CY, all, k * pick, l);
+  text(tr(`اليوم ${Math.round(day)} من ${PR.days}`, `Day ${Math.round(day)} of ${PR.days}`), CX, CY + 134 * S, { size: 30, alpha: k * pick * 0.72 * (1 - late) });
+  text(tr("فاتك يومان، فزاد وردك", "Two days missed, so it adjusts"), CX, CY + 134 * S, { size: 29, weight: 600, alpha: k * late, color: BAD });
+  const side = tall ? [[CX, CY + RAD + 176 * S]] : [[CX + (en ? -1 : 1) * 690 * S, CY]];
+  side.forEach(([a, b]) => pill(tr("مراجعة خمسة أجزاء", "Review 5 juz"), a, b, 390 * S, { on: pick, alpha: k, z: press(l, PLAN_AT.pick) }));
+}
+
+// ---- 2. look-alikes: al-Mu'minun 9 and al-Ma'arij 34, one word apart, each recited in full
+const V = [["صَلَوَٰتِهِمْ", tr("سورة المؤمنون · الآية 9", "al-Mu’minun 9")], ["صَلَاتِهِمْ", tr("سورة المعارج · الآية 34", "al-Ma‘arij 34")]].map(([w, ref]) => ({ pre: "وَٱلَّذِينَ هُمْ عَلَىٰ ", w, post: " يُحَافِظُونَ", ref }));
+const VS = tall ? 74 : 104, yA = CY - (tall ? 190 : 195) * S, yB = CY + (tall ? 130 : 110) * S, UND = 78 * S;
+const SAY = [[6, 6.1], [13, 6.4]]; // when each ayah is recited, and for how long
+let L;
+const layout = () => { font(VS, 400, '"Amiri Quran"'); x.direction = "rtl"; L = V.map((v, i) => { const [p, w, z] = [v.pre, v.w, v.post].map((t) => x.measureText(t).width), right = CX + (p + w + z) / 2; return { ...v, y: i ? yB : yA, right, r: right - p, l: right - p - w, end: right - p - w - z }; }); };
+function verses(u, l = 0) {
+  u *= mix(0.3, 1, ease((l - 12.05) / 1)); // under the blank first, then on to the sibling
+  const [a, b] = L, ya = a.y + UND, yb = b.y + UND;
+  if (u < 0.3) return [mix(a.r, a.l, u / 0.3), ya];
+  if (u > 0.7) return [mix(b.l, b.r, (u - 0.7) / 0.3), yb];
+  // around the end of both lines, clear of the words
+  const p = (u - 0.3) / 0.4, edge = Math.min(a.end, b.end) - 34 * S, R = (yb - ya) / 2, bend = Math.min(R, tall ? 60 * S : R);
+  if (p < 0.3) return [mix(a.l, edge, p / 0.3), ya];
+  if (p > 0.7) return [mix(edge, b.l, (p - 0.7) / 0.3), yb];
+  const q = ((p - 0.3) / 0.4) * Math.PI;
+  return [edge - Math.sin(q) * bend, ya + R - Math.cos(q) * R];
+}
+function alike(l, k) {
+  const [a, b] = L, chosen = show(l, ALIKE_AT.choose, 0.16), fly = ease((l - ALIKE_AT.fly[0]) / ALIKE_AT.fly[1]), sec = smooth((l - 12.4) / 0.5), why = smooth((l - ALIKE_AT.why) / 0.6), o = { size: VS, align: "right" };
+  const heard = (i) => 0.62 + 0.38 * smooth((l - SAY[i][0]) / 0.4) * (1 - smooth((l - SAY[i][0] - SAY[i][1]) / 0.6));
+  verse(a.pre, a.right, a.y, { ...o, alpha: k * heard(0) }); verse(a.post, a.l, a.y, { ...o, alpha: k * heard(0) });
+  box((a.r + a.l) / 2, a.y + 4 * S, a.r - a.l + 14 * S, 124 * S, 18 * S, { fill: "rgba(250,250,250,.10)", alpha: k * (1 - fly) });
+  text(a.ref, CX, a.y - 116 * S, { size: 28, alpha: k * 0.6 });
+  // the two options sit where the second verse will come in
+  const gap = (tall ? 200 : 215) * S, oy = yB, seen = show(l, ALIKE_AT.options), pops = Math.max(0.01, mix(0.86, 1, land(l, ALIKE_AT.options))), opt = k * (1 - smooth((l - 4.5) / 0.4)) * seen, ox = CX + gap;
+  const wx = mix(ox, (a.r + a.l) / 2, fly), wy = mix(oy, a.y, fly), up = Math.sin(Math.PI * fly) * -26 * S;
+  pill("", ox, oy, 370 * S, { on: chosen * (1 - fly), alpha: opt, h: 126, z: pops * press(l, ALIKE_AT.choose) });
+  pill(b.w, CX - gap, oy, 370 * S, { alpha: opt, h: 126, size: 60, face: '"Amiri Quran"', dim: mix(1, 0.45, chosen), z: pops });
+  verse(a.w, wx, wy + up, { size: mix(60, VS, fly), alpha: k * seen, color: chosen > 0.5 && fly < 0.35 ? BG : INK });
+  const by = b.y + (1 - sec) * 24 * S;
+  verse(b.pre, b.right, by, { ...o, alpha: k * sec * heard(1) }); verse(b.w, b.r, by, { ...o, alpha: k * sec }); verse(b.post, b.l, by, { ...o, alpha: k * sec * heard(1) });
+  text(b.ref, CX, b.y - 116 * S, { size: 28, alpha: k * sec * 0.6 });
+  const wy2 = yB + (tall ? 190 : 180) * S, note = [tr("«صلواتهم» بالجمع في المؤمنون", "Plural in al-Mu’minun"), tr("«صلاتهم» بالإفراد في المعارج", "singular in al-Ma‘arij")];
+  if (tall) note.forEach((n, i) => text(n, CX, wy2 + i * 60 * S, { size: 35, weight: 600, alpha: k * why }));
+  else text(note.join(tr("، و", ", ")), CX, wy2, { size: 38, weight: 600, alpha: k * why });
+}
+
+// ---- 3. listening: al-Fil 2, from the site's own clips
+const CLIP = listen.find((i) => i.id === "105002"), PK = CLIP.hafs.peaks, WW = (tall ? 820 : 1100) * S, WY = CY - 20 * S;
+const RULES = { "قلقلة كبرى": "Major qalqalah", "قلقلة صغرى": "Minor qalqalah", "إظهار حلقي": "Izhar", "إدغام شفوي": "Idgham shafawi" };
+const wave = (u) => [CX + (0.5 - u) * WW, WY];
+function hear(l, k) {
+  verse(CLIP.text, CX, CY - 205 * S, { size: tall ? 84 : 92, alpha: k });
+  const at = clamp((l - HEAR_AT.recite + HEAR_AT.from) / CLIP.hafs.seconds), bw = WW / PK.length;
+  PK.forEach((p, i) => {
+    const h = (12 + p * 1.15) * S * smooth((l - i * 0.012) / 0.5), on = clamp(at * PK.length - i), bx = CX + WW / 2 - (i + 0.5) * bw;
+    x.globalAlpha = k * mix(0.24, 1, on); x.fillStyle = INK; x.beginPath(); x.roundRect(bx - bw * 0.27, WY - h / 2, bw * 0.54, h, bw * 0.27); x.fill();
+  });
+  x.globalAlpha = 1;
+  text(tr(CLIP.hafs.reciter, CLIP.hafs.reciterEn), CX, WY + 102 * S, { size: 30, alpha: k * 0.65 });
+  const seen = smooth((l - 1.4) / 0.6), hit = show(l, HEAR_AT.choose, 0.16);
+  [1, 0, 2, 3].map((n) => CLIP.choices[n]).forEach((ch, i) => {
+    const px = tall ? CX + (i % 2 ? -1 : 1) * 225 * S : CX + (1.5 - i) * 345 * S, py = tall ? CY + (212 + Math.floor(i / 2) * 106) * S : CY + 218 * S, right = ch === CLIP.rule;
+    pill(tr(ch, RULES[ch]), px, py + (1 - seen) * 20 * S, (tall ? 420 : 320) * S, { z: right ? press(l, HEAR_AT.choose) : 1, alpha: k * seen, on: right ? hit : 0, dim: right ? 1 : mix(1, 0.35, hit) });
+  });
+}
+
+// ---- 4. ad-Duha 4 in Hafs and in Warsh
+const READ = core.riwayat.map((r, i) => ({ ...r, name: tr(["حفص", "ورش"][i], ["Hafs", "Warsh"][i]), text: r.reading, note: tr(["بلا نقل، وقصر البدل", "بالنقل والتقليل، والبدل قصراً وتوسطاً وطولاً"][i], ["No naql, short badal", "Naql and taqlil, with short, medium or long badal"][i]) }));
+const under = (u) => [CX + (0.5 - u) * (tall ? 660 : 760) * S, CY + 72 * S];
+function riwayat(l, k) {
+  const T = RIW_AT.turn, at = l < T ? 0 : 1, a = at ? smooth((l - T) / 0.3) : 1 - smooth((l - T + 0.22) / 0.2);
+  const w = (tall ? 300 : 430) * S, y0 = CY - 170 * S, pos = show(l, T);
+  if (tall) READ.forEach((r, i) => pill(r.name, CX, CY + (262 + i * 100) * S, 620 * S, { z: i ? press(l, T) : 1, on: clamp(1 - Math.abs(pos - i)), alpha: k }));
+  else READ.forEach((r, i) => pill(r.name, CX + (en ? i - 0.5 : 0.5 - i) * (w + 24 * S), CY + 262 * S, w, { z: i ? press(l, T) : 1, on: clamp(1 - Math.abs(pos - i)), alpha: k }));
+  text(tr("سورة الضحى · الآية 4", "ad-Duha 4"), CX, y0 - 28 * S, { size: 28, alpha: k * 0.6 });
+  verse(READ[at].text, CX + (at ? 1 - a : a - 1) * (en ? 40 : -40) * S, CY - 42 * S, { size: tall ? 100 : 118, alpha: k * a });
+  text(tr(at ? "الشيخ عبد الباسط عبد الصمد" : "الشيخ محمود خليل الحصري", at ? "Shaykh Abdul Basit Abdus Samad" : "Shaykh Mahmoud Khalil al-Husary"), CX, CY + 180 * S, { size: 27, alpha: k * a * 0.5 });
+  text(READ[at].note, CX, CY + 126 * S, { size: 32, alpha: k * a * 0.75 });
+}
+
+// ---- 5. the juz exam, with the app's pass rule
+const MARKS = [95, 83, 91], VER = examVerdict(MARKS), GR = 175 * S, GX = tall ? CX : CX - (en ? -1 : 1) * 470 * S, GY = tall ? CY - 245 * S : CY;
+const gauge = (u) => { const a = TAU * 0.375 + u * TAU * 0.75; return [GX + Math.cos(a) * GR, GY + Math.sin(a) * GR]; };
+function exam(l, k) {
+  const names = [tr("الحفظ والربط", "Memorization"), tr("التجويد والقراءات", "Tajweed and qira’at"), tr("التدبر والتفسير", "Tadabbur and tafsir")];
+  const bw = (tall ? 820 : 780) * S, bx = tall ? CX : CX + (en ? -1 : 1) * 260 * S, dir = en ? 1 : -1;
+  names.forEach((n, i) => {
+    const q = clamp((l - EXAM_AT.bar(i)) / EXAM_AT.run), p = 1 - (1 - q) ** 3, y = (tall ? CY + (135 + i * 125) * S : CY + (i - 1) * 145 * S), from = bx - dir * bw / 2;
+    text(n, from, y - 34 * S, { size: 34, weight: 600, align: en ? "left" : "right", alpha: k });
+    text(`${Math.round(MARKS[i] * p)}%`, bx + dir * bw / 2, y - 34 * S, { size: 34, weight: 600, align: en ? "right" : "left", alpha: k, rtl: false });
+    x.lineWidth = 12 * S; x.strokeStyle = INK; x.globalAlpha = k * 0.14; x.beginPath(); x.moveTo(from, y + 14 * S); x.lineTo(from + dir * bw, y + 14 * S); x.stroke();
+    x.globalAlpha = k; if (p > 0) { x.beginPath(); x.moveTo(from, y + 14 * S); x.lineTo(from + dir * bw * MARKS[i] / 100 * p, y + 14 * S); x.stroke(); }
+    x.globalAlpha = 1;
+  });
+  const [t0, run] = EXAM_AT.total, g = 1 - (1 - clamp((l - t0) / run)) ** 3;
+  text(`${Math.round(VER.overall * g)}%`, GX, GY - 4 * S, { size: 104, weight: 600, alpha: k * smooth((l - t0 + 0.1) / 0.3), rtl: false });
+  text(tr("متقن، فانتقل إلى الجزء التالي", "Mastered. On to the next juz"), GX, GY + GR + (tall ? 44 : 78) * S, { size: 32, weight: 600, alpha: k * show(l, EXAM_AT.verdict) });
+}
+
+// ---- 6. memory: each review lands higher and fades slower
+const REV = [0, 0.1, 0.27, 0.54, 1], STAB = [0.17, 0.32, 0.62, 1.7], CW = (tall ? 880 : 1380) * S, CH = 380 * S;
+const recall = (u) => { let k = 0; while (k < 3 && u >= REV[k + 1]) k++; return Math.exp(-(u - REV[k]) / STAB[k]); };
+const DIR = en ? 1 : -1;
+const curve = (u) => { const v = clamp(u, 0, 0.9999); return [CX - DIR * CW / 2 + DIR * v * CW, CY + 20 * S + CH / 2 - (recall(v) - 0.4) / 0.6 * CH]; };
+const reachAt = (l) => 1.03 * smooth((l + 0.15) / 4.4) ** 1.15;
+// each review is due when the line reaches it
+const REVIEWED = REV.slice(0, 4).map((r) => { let l = 0.3; while (reachAt(l) < r) l += 1 / 240; return l; });
+function memory(l, k) {
+  const reach = clamp(reachAt(l)), base = CY + 20 * S + CH / 2 + 40 * S, x0 = CX - DIR * CW / 2;
+  x.beginPath(); x.moveTo(x0, base); for (let i = 0; i <= 400; i++) x.lineTo(...curve((i / 400) * reach)); x.lineTo(x0 + DIR * CW * reach, base); x.closePath();
+  const f = x.createLinearGradient(0, CY - CH / 2, 0, base); f.addColorStop(0, "rgba(250,250,250,.20)"); f.addColorStop(1, "rgba(250,250,250,0)");
+  x.globalAlpha = k; x.fillStyle = f; x.fill();
+  x.globalAlpha = k * 0.25; x.strokeStyle = INK; x.lineWidth = 2 * S; x.beginPath(); x.moveTo(x0, base); x.lineTo(x0 + DIR * CW, base); x.stroke(); x.globalAlpha = 1;
+  const names = [tr("الحفظ", "Learned"), tr("بعد يومين", "2 days"), tr("بعد أسبوع", "1 week"), tr("بعد شهر", "1 month")];
+  REV.slice(0, 4).forEach((r, i) => {
+    const p = smooth((l - REVIEWED[i] + 0.06) / 0.3); if (p <= 0) return;
+    const [px, py] = curve(r);
+    x.globalAlpha = k * (1 - p) * 0.8; x.strokeStyle = INK; x.lineWidth = 3 * S; x.beginPath(); x.arc(px, py, (12 + 46 * p) * S, 0, TAU); x.stroke();
+    x.globalAlpha = k * p; x.fillStyle = BG; x.beginPath(); x.arc(px, py, 15 * S, 0, TAU); x.fill(); x.lineWidth = 6 * S; x.stroke(); x.globalAlpha = 1;
+    if (!(tall && i === 1)) text(names[i], px, base + 42 * S, { size: 28, alpha: k * p * 0.75, align: i ? "center" : en ? "left" : "right" });
+  });
+}
+
+// ---- 7. the shelf: a book comes down, opens, and the covered halves come back
+const POEM = packs["matn-al-jazariyyah"].slice(0, 3);
+const BOOKS = [[tr("الأربعون النووية", "The Forty Hadith"), 300, "#141414"], [tr("المقدمة الجزرية", "Al-Jazariyyah"), 360, INK], [tr("تحفة الأطفال", "Tuhfat al-Atfal"), 280, "#3a3a3a"], [tr("متشابهات البقرة", "Look-alikes"), 385, "#a3a3a3"], [tr("التجويد السمعي", "Tajweed by ear"), 315, "#141414"], [tr("مجموعات السور", "Surah groups"), 295, INK]];
+const TAKEN = 1, BW = 84 * S, GAP = 14 * S, SW = (BOOKS.length * (BW + GAP) + 40 * S);
+const openAt = (l) => ease((l - SHELF_AT.open[0]) / SHELF_AT.open[1]);
+// the shelf stands in the middle, then makes room for the open book
+const shelfAt = (l) => { const o = openAt(l); return tall ? [CX, CY + mix(190, -60, o) * S] : [CX + (en ? -1 : 1) * 520 * S * o, CY + 215 * S]; };
+const ledge = (u, l = 0) => { const [a, b] = shelfAt(l); return [a + (0.5 - u) * SW, b]; };
+function shelf(l, k) {
+  const [sx, sy] = shelfAt(l), o = openAt(l), dir = en ? 1 : -1;
+  BOOKS.forEach(([name, high, tone], i) => {
+    const t = SHELF_AT.book(i), a = show(l, t, 0.16); if (a <= 0) return;
+    const taken = i === TAKEN, lift = taken ? 46 * S * smooth((l - SHELF_AT.take + 0.05) / 0.3) : 0, drop = 90 * S * (1 - clamp((l - t + 0.16) / 0.16) ** 2);
+    const h = high * S * (tall ? 0.86 : 1), bx = sx + dir * (i - (BOOKS.length - 1) / 2) * (BW + GAP), by = sy - h / 2 - 3 * S - drop - lift, dark = tone === "#141414" || tone === "#3a3a3a";
+    box(bx, by, BW, h, 7 * S, { fill: tone, line: "rgba(250,250,250,.4)", alpha: k * a * (taken ? 1 - smooth(o / 0.12) : mix(1, 0.45, o)) });
+    x.save(); x.translate(bx, by); x.rotate(Math.PI / 2);
+    text(name, 0, 2 * S, { size: 28, weight: 600, alpha: k * a * (taken ? 1 - smooth(o / 0.12) : mix(1, 0.45, o)), color: dark ? INK : BG, max: h - 60 * S });
+    x.restore();
+  });
+  if (o <= 0) return;
+  // the open book grows out of the one taken down
+  const from = [sx + dir * (TAKEN - (BOOKS.length - 1) / 2) * (BW + GAP), sy - (tall ? 200 : 229) * S], to = tall ? [CX, CY + 285 * S] : [CX + dir * 330 * S, CY + 10 * S];
+  const w = mix(BW, (tall ? 900 : 980) * S, o), h = mix((tall ? 310 : 360) * S, (tall ? 500 : 470) * S, o), px = mix(from[0], to[0], o), py = mix(from[1], to[1], o), ink = smooth((o - 0.72) / 0.28);
+  const shade = Math.round(mix(250, 20, smooth((o - 0.1) / 0.6)));
+  box(px, py, w, h, 18 * S, { fill: `rgb(${shade},${shade},${shade})`, line: "rgba(250,250,250,.5)", alpha: k * smooth(o / 0.1), lw: 2.5 });
+  text(tr("المقدمة الجزرية · ابن الجزري", "Al-Jazariyyah · Ibn al-Jazari"), px, py - h / 2 + 58 * S, { size: 30, weight: 600, alpha: k * ink * 0.75 });
+  const half = w / 2 - 40 * S;
+  POEM.forEach(([first, second], i) => {
+    const y = py + (i * 112 - 62) * S, back = show(l, SHELF_AT.line(i), 0.3), o2 = { size: tall ? 40 : 44, face: "Amiri", rtl: true, max: half - 26 * S };
+    text(first, px + w / 4 - 4 * S, y, { ...o2, alpha: k * ink });
+    box(px - w / 4 + 4 * S, y, half, 78 * S, 14 * S, { fill: "rgba(250,250,250,.09)", alpha: k * ink });
+    text(second, px - w / 4 + 4 * S, y, { ...o2, alpha: k * ink * back });
+    // the cover draws back from the start of the line
+    if (back < 1) { const cw = half * (1 - back); box(px - w / 4 + 4 * S - (half - cw) / 2, y, cw, 78 * S, Math.min(14 * S, cw / 2), { fill: INK, alpha: k * ink }); }
+  });
+}
+
+const logo = (cy) => (u) => { const p = outline.getPointAtLength(u * len); return [CX + (p.x - 704.48) * MS, cy + (p.y - 123.49) * MS]; };
+const END = LY - 90 * S;
+const mark = (cy, k) => { if (k <= 0) return; x.save(); x.translate(CX, cy); x.scale(MS, MS); x.translate(-704.48, -123.49); x.globalAlpha = k; x.fillStyle = INK; x.fill(markPath, "evenodd"); x.restore(); x.globalAlpha = 1; };
+const PAINT = [(l, k) => mark(LY, k), plan, alike, hear, riwayat, exam, memory, shelf, (l, k) => { mark(END, k); text(tr("تعاهَدْ حفظك", "Keep what you’ve memorized"), CX, END + 330 * S, { size: 62, weight: 600, alpha: k * show(l, 0.45, 0.4) }); }];
+const SHAPES = [logo(LY), ring, verses, wave, under, gauge, curve, ledge, logo(END)];
+// how bright the cord stays once a scene has settled, where the scene draws its own shape over it
+const REST = [1, 0.5, 1, 0.16, 0.6, 1, 1, 1, 1];
+
+function cord(i, local, t, strand) {
+  const [d] = SCENES[i], from = SHAPES[i], to = SHAPES[(i + 1) % COUNT], m = (local - (d - MORPH)) / MORPH, pts = [], drift = strand - 2;
+  for (let j = 0; j <= N; j++) {
+    const u = j / N, p = m <= 0 ? 0 : ease((m - u * 0.3) / 0.7), a = from(u, local), b = p ? to(u) : a, wide = 1 + 0.5 * Math.sin(Math.PI * p), loose = Math.sin(Math.PI * p);
+    const n = Math.sin(u * 7 + strand * 1.3 + t * 0.9) + 0.5 * Math.sin(u * 15 - strand + t * 1.4), w = Math.cos(u * 6 - strand * 0.8 + t * 0.7) + 0.5 * Math.cos(u * 13 + strand);
+    const breathe = 1.3 * S * drift * Math.sin(u * TAU * 2 + t * 1.2);
+    // it swings out as it goes, so the shape opens instead of crumpling in the middle
+    pts.push([CX + (mix(a[0], b[0], p) - CX) * wide + loose * (n * 30 + drift * 20) * S + breathe, CY + (mix(a[1], b[1], p) - CY) * wide + loose * (w * 44 + drift * 16) * S + breathe]);
+  }
+  // While it moves the cord is slack: averaging along its length rounds every corner like rope.
+  const r = Math.round(15 * Math.sin(Math.PI * clamp(m)) ** 0.7);
+  return r > 0 ? slack(slack(pts, r), r) : pts;
+}
+function slack(pts, r) {
+  const n = pts.length, sx = [0], sy = [0];
+  for (const [a, b] of pts) { sx.push(sx.at(-1) + a); sy.push(sy.at(-1) + b); }
+  return pts.map((_, i) => { const k = Math.min(r, i, n - 1 - i), a = i - k, b = i + k + 1; return [(sx[b] - sx[a]) / (b - a), (sy[b] - sy[a]) / (b - a)]; });
+}
+function stroke(pts, width, alpha) {
+  x.beginPath(); pts.forEach((p, i) => (i ? x.lineTo(...p) : x.moveTo(...p)));
+  x.lineWidth = width; x.strokeStyle = INK; x.globalAlpha = alpha; x.stroke(); x.globalAlpha = 1;
+}
+
+function draw(t) {
+  t = ((t % DUR) + DUR) % DUR;
+  let i = COUNT - 1; while (START[i] > t) i--;
+  const l = t - START[i], [d, title, line] = SCENES[i];
+  x.globalCompositeOperation = "source-over"; x.lineCap = x.lineJoin = "round";
+  x.fillStyle = BG; x.fillRect(0, 0, W, H);
+  const m = (l - (d - MORPH)) / MORPH, next = (i + 1) % COUNT;
+  // a slow push in while a scene holds, let go as the cord moves on
+  const z = 1 + 0.022 * smooth(l / (d - MORPH)) * (1 - ease(m));
+  x.save(); x.translate(CX, H / 2); x.scale(z, z); x.translate(-CX, -H / 2);
+  // the cord sits under each scene's own details; the logo scenes meet at the loop point
+  const rest = m > 0 ? mix(REST[i], REST[next], smooth(m)) : REST[i], glow = m > 0 ? Math.max(rest, Math.sin(Math.PI * clamp(m))) : rest;
+  for (const s of [0, 1, 3, 4]) stroke(cord(i, l, t, s), 1.6 * S, 0.26 * glow);
+  stroke(cord(i, l, t, 2), 3.4 * S, 0.95 * glow);
+  scene(i, l, 1 - smooth(m / 0.32), -1);
+  // the next scene is already arriving as the cord settles into its shape
+  if (m > 0.6) scene(next, l - d, smooth((m - 0.6) / 0.4), 1);
+  x.restore();
+}
+function scene(i, l, out, way) {
+  const k = out; if (k <= 0) return;
+  const [, title, line] = SCENES[i], move = (1 - k) * 26 * S * way;
+  x.save(); x.translate(0, move); PAINT[i](l, k); x.restore();
+  if (title) {
+    const y = (tall ? 118 : 104) * S;
+    text(title, CX, y + move, { size: tall ? 62 : 60, weight: 600, alpha: k });
+    text(line, CX, y + (tall ? 78 : 72) * S + move, { size: 34, alpha: k * 0.68, max: W * 0.9 });
+  }
+}
+// ---- sound: what sound.mjs mixes. A cue's time is when it is heard; every one comes from the same
+// table the drawing uses. No nasheed and no effects while the Quran is recited.
+const at = (scene, l) => START[scene] + l, turns = (value, from, to) => { const out = []; let was = value(from); for (let l = from; l < to; l += 1 / 240) { const v = value(l); if (v !== was) { out.push(l); was = v; } } return out; };
+// what appears is plainly there a moment after it starts to, and that is when it should be heard
+const SETTLE = { tap: 0.05, soft: 0.045, drop: 0.09 };
+const cues = [
+  // the cord moves fastest halfway through its change of shape
+  ...START.slice(1).map((t) => ({ t: t - MORPH / 2, fx: "cord" })),
+  { t: at(1, PLAN_AT.pick), fx: "tap" }, ...(tall ? [] : BOOKS.concat(0, 0, 0).map((_, i) => ({ t: at(1, PLAN_AT.sheet(i)), fx: "soft", pitch: 1 + i * 0.03, gain: 0.55 }))),
+  ...turns((l) => Math.round(dayAt(l)), 0, 6).map((l) => ({ t: at(1, l), fx: "line" })), { t: at(1, PLAN_AT.late), fx: "drop" },
+  ...turns((l) => Math.floor(linesAt(l) / 3), 5, 7).map((l) => ({ t: at(1, l), fx: "line" })),
+  { t: at(2, ALIKE_AT.options), fx: "soft" }, { t: at(2, ALIKE_AT.choose), fx: "tap" }, { t: at(2, ALIKE_AT.fly[0] + ALIKE_AT.fly[1] * 0.85), fx: "right" },
+  { t: at(3, HEAR_AT.choose), fx: "tap" }, { t: at(3, HEAR_AT.choose + 0.12), fx: "right" }, { t: at(4, RIW_AT.turn), fx: "tap" },
+  ...[0, 1, 2].map((i) => ({ t: at(5, EXAM_AT.bar(i) + 0.08), fx: "soft", pitch: 1 + i * 0.09 })), { t: at(5, EXAM_AT.verdict), fx: "right" },
+  ...REVIEWED.map((l, i) => ({ t: at(6, l), fx: "soft", pitch: 1 + i * 0.09 })),
+  ...BOOKS.map((_, i) => ({ t: at(7, SHELF_AT.book(i)), fx: "book", pitch: [1, 0.92, 1.06, 0.88, 0.98, 1.03][i] })), { t: at(7, SHELF_AT.take), fx: "tap" }, { t: at(7, SHELF_AT.open[0] + SHELF_AT.open[1] / 2), fx: "swish" },
+  ...POEM.map((_, i) => ({ t: at(7, SHELF_AT.line(i) + 0.08), fx: i < 2 ? "swipe" : "right" })), { t: at(8, 0.45), fx: "soft" },
+].map((c) => ({ ...c, t: c.t + (SETTLE[c.fx] ?? 0) })).sort((a, b) => a.t - b.t);
+const recited = [
+  { t: at(2, SAY[0][0]), file: "Minshawy_Murattal_128kbps/023009", from: 0.35, to: 6.6 }, { t: at(2, SAY[1][0]), file: "Minshawy_Murattal_128kbps/070034", from: 1.25, to: 7.9 },
+  { t: at(3, HEAR_AT.recite), file: "Husary_128kbps/105002", from: HEAR_AT.from, to: 7.6 }, { t: at(4, RIW_AT.first), file: "Husary_128kbps/093004", from: 0, to: 7.7 }, { t: at(4, RIW_AT.second), file: "warsh/warsh_Abdul_Basit_128kbps/093004", from: 0, to: 8.1 },
+];
+const SOUND = { duration: DUR, cues, recited, hum: [[0, START[2] - 0.3], [START[5] - 0.6, DUR]] };
+Object.assign(window, { draw, c });
+window.ready = (async () => {
+  await Promise.all([document.fonts.load('60px "Amiri Quran"', V[0].pre), document.fonts.load("40px Amiri", POEM[0][0]), ...[400, 600].flatMap((w) => ["ابج", "abc"].map((s) => document.fonts.load(`${w} 40px Plex`, s)))]);
+  layout();
+  if (!q.has("still")) { const t0 = performance.now(); (function tock(n) { draw((n - t0) / 1000); requestAnimationFrame(tock); })(t0); }
+  return { duration: DUR, starts: START, sound: SOUND };
+})();
+</script>

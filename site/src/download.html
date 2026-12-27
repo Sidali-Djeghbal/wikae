@@ -5,9 +5,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="google" content="notranslate">
-  <title>تحميل وِكَاء — لأنظمة ويندوز وماك ولينكس</title>
+  <title>نزّل وِكَاء لويندوز وماك ولينكس</title>
   <meta name="description"
-    content="تحميل تطبيق وِكَاء لأنظمة ويندوز، ماك ولينكس لحفظ القرآن الكريم وتثبيت المتشابهات بالتكرار المتباعد الذكي.">
+    content="نزّل وِكَاء لويندوز وماك ولينكس: تطبيق مجاني مفتوح المصدر لمراجعة القرآن الكريم.">
   <meta name="theme-color" content="#0d0d0c">
   <script>
     (function () {
@@ -17,7 +17,7 @@
         var theme = localStorage.getItem('wikae-theme') || (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
         document.documentElement.setAttribute('lang', lang);
         document.documentElement.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
-        if (lang === 'en') document.title = 'Download Wikae — for Windows, macOS and Linux';
+        if (lang === 'en') document.title = 'Download Wikae for Windows, macOS and Linux';
         document.documentElement.setAttribute('data-theme', theme);
         document.documentElement.classList.toggle('dark', theme === 'dark');
         document.documentElement.classList.toggle('light', theme === 'light');
@@ -32,9 +32,9 @@
     // Without JS the bare URL stays the x-default; with JS each language points at itself.
     (function () { var c = document.querySelector('link[rel="canonical"]'); if (c) c.href = c.href.replace(/\?.*$/, '') + '?lang=' + document.documentElement.lang; })();
   </script>
-  <meta property="og:title" content="تحميل وِكَاء — لأنظمة ويندوز وماك ولينكس">
+  <meta property="og:title" content="نزّل وِكَاء لويندوز وماك ولينكس">
   <meta property="og:description"
-    content="تحميل تطبيق وِكَاء لأنظمة ويندوز، ماك ولينكس لحفظ القرآن الكريم وتثبيت المتشابهات.">
+    content="نزّل وِكَاء لويندوز وماك ولينكس: تطبيق مجاني مفتوح المصدر لمراجعة القرآن الكريم.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://sidali-djeghbal.github.io/wikae/download.html">
   <meta property="og:locale" content="ar_AR">
@@ -42,94 +42,37 @@
   <meta property="og:image" content="https://sidali-djeghbal.github.io/wikae/assets/og.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="تحميل وِكَاء — تطبيق سطح مكتب مجاني ومفتوح المصدر لحفظ القرآن وضبط المتشابهات">
+  <meta property="og:image:alt" content="نزّل وِكَاء لويندوز وماك ولينكس: تطبيق مجاني مفتوح المصدر لمراجعة القرآن الكريم.">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="تحميل وِكَاء — لأنظمة ويندوز وماك ولينكس">
-  <meta name="twitter:description" content="تحميل تطبيق وِكَاء المجاني ومفتوح المصدر لأنظمة ويندوز، ماك ولينكس لحفظ القرآن الكريم وتثبيت المتشابهات.">
+  <meta name="twitter:title" content="نزّل وِكَاء لويندوز وماك ولينكس">
+  <meta name="twitter:description" content="نزّل وِكَاء لويندوز وماك ولينكس: تطبيق مجاني مفتوح المصدر لمراجعة القرآن الكريم.">
   <meta name="twitter:image" content="https://sidali-djeghbal.github.io/wikae/assets/og.png">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="preload" href="assets/fonts/ibm-plex-sans-arabic-700-arabic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/site.css">
+  <link rel="stylesheet" href="assets/core.css">
   <script type="module" src="assets/download.js"></script>
 </head>
 
 <body>
-  <header class="nav" id="nav">
-    <div class="wrap">
-      <a href="./" class="wordmark" aria-label="Wikae home">
-        <img src="assets/logo_black.svg" class="wikae-brand-logo logo-ar logo-light" alt="وِكَاء" height="34">
-        <img src="assets/logo_white.svg" class="wikae-brand-logo logo-ar logo-dark" alt="وِكَاء" height="34">
-        <img src="assets/logo_black_en.svg" class="wikae-brand-logo logo-en logo-light" alt="Wikae" height="34">
-        <img src="assets/logo_white_en.svg" class="wikae-brand-logo logo-en logo-dark" alt="Wikae" height="34">
-        <span data-lang="ar" class="wikae-ar">وِكَاء</span>
-        <span data-lang="en" class="wikae-en">Wikae</span>
-      </a>
-      <nav class="nav-links" data-lang="ar" aria-label="أقسام الموقع">
-        <a href="./#mutashabihat">المتشابهات</a>
-        <a href="./#cards">البطاقات</a>
-        <a href="./#grading">التقييم الذكي</a>
-        <a href="./#tempo">خوارزمية FSRS</a>
-        <a href="./#exams">الختمة والمواعيد</a>
-        <a href="./#anki">استيراد Anki</a>
-        <a href="download.html" aria-current="page">التحميل</a>
-      </nav>
-      <nav class="nav-links" data-lang="en" aria-label="Sections">
-        <a href="./#mutashabihat">Mutashabihat</a>
-        <a href="./#cards">Cards</a>
-        <a href="./#grading">Grading</a>
-        <a href="./#tempo">FSRS Algorithm</a>
-        <a href="./#exams">Deadlines</a>
-        <a href="./#anki">Anki Import</a>
-        <a href="download.html" aria-current="page">Download</a>
-      </nav>
-      <div class="nav-end">
-        <button class="lang-toggle" id="lang-toggle" type="button" aria-label="Switch language">
-          <span data-lang="ar">EN</span>
-          <span data-lang="en">عربي</span>
-        </button>
-        <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">
-          <svg class="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="4" />
-            <path
-              d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
-          </svg>
-          <svg class="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
-          </svg>
-        </button>
-        <a class="btn btn-ghost btn-sm" href="https://github.com/Sidali-Djeghbal/wikae"
-          aria-label="Wikae on GitHub"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-            <path
-              d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" />
-          </svg>GitHub</a>
-      </div>
-    </div>
-  </header>
+  {{HEADER}}
 
-  <main>
+  <main id="main">
     <section class="dl-hero">
       <div class="wrap">
         <div data-lang="ar">
-          <p class="opus fade-up">التحميل والتثبيت</p>
-          <h1 class="fade-up" style="animation-delay:.1s">تثبيت تطبيق <span class="wordmark"><span
-                class="wikae-ar">وِكَاء</span></span></h1>
-          <p class="lede fade-up" style="animation-delay:.2s">يعمل وِكَاء مباشرة على جهازك كتطبيق مستقل متكامل. بياناتك
-            وسجل مراجعاتك في أمان تام ومحفوظة محلياً دون الحاجة لاتصال دائم بالإنترنت.</p>
+          
+          <h1 class="fade-up" style="animation-delay:.1s">نزّل وِكَاء</h1>
+          <p class="lede fade-up" style="animation-delay:.2s">لماك وويندوز ولينكس. يعمل دون اتصال، ومحفوظك وسجل مراجعتك على جهازك.</p>
           <div class="dl-version fade-up" style="animation-delay:.25s"><a class="pill"
-              href="https://github.com/Sidali-Djeghbal/wikae/releases/latest"><b>v{{VERSION}}</b> تفاصيل أحدث إصدار
-              وتحديثاته ←</a></div>
+              href="https://github.com/Sidali-Djeghbal/wikae/releases/latest"><b>v{{VERSION}}</b> ما الجديد في هذا الإصدار؟</a></div>
         </div>
         <div data-lang="en">
-          <p class="opus fade-up">Installation</p>
-          <h1 class="fade-up" style="animation-delay:.1s">Get <span class="wordmark"><span
-                class="wikae-en">Wikae</span></span> running.</h1>
-          <p class="lede fade-up" style="animation-delay:.2s">Wikae runs on your own computer as a standalone app with
-            everything inside. Your collection stays with you, completely offline and private.</p>
+          
+          <h1 class="fade-up" style="animation-delay:.1s">Get Wikae</h1>
+          <p class="lede fade-up" style="animation-delay:.2s">For macOS, Windows and Linux. It works offline, and your cards and review history stay on your computer.</p>
           <div class="dl-version fade-up" style="animation-delay:.25s"><a class="pill"
-              href="https://github.com/Sidali-Djeghbal/wikae/releases/latest"><b>v{{VERSION}}</b> what's new in this
-              version →</a></div>
+              href="https://github.com/Sidali-Djeghbal/wikae/releases/latest"><b>v{{VERSION}}</b> What’s new in this version?</a></div>
         </div>
         <div class="os-tabs fade-up" style="animation-delay:.3s">
           <div class="shots-tabs" role="tablist" aria-label="Operating system">
@@ -158,13 +101,17 @@
         <div class="dl-grid">
           <div class="dl-card os-panel" data-panel>
             <div class="dl-mobile-banner" data-mobile-banner hidden role="status" aria-live="polite">
-              <p data-lang="ar"><b>تتصفح من الهاتف؟</b> يعمل وِكَاء كتطبيق مكتبي على ماك (macOS) وويندوز (Windows) ولينكس (Linux)، ويتيح لك المراجعة من هاتفك مباشرة عبر شبكة Wi-Fi المحلية برمز QR (<code>wikae serve</code>). <a href="./#decks">جرّب البطاقات التفاعلية الآن ←</a></p>
-              <p data-lang="en"><b>On a phone?</b> Wikae runs on macOS, Windows, and Linux, and opens on your phone over local Wi-Fi via QR code (<code>wikae serve</code>). <a href="./#decks">Try the live cards right here →</a></p>
+              <p data-lang="ar"><b>تتصفح من هاتفك؟</b> يُثبَّت وِكَاء على الحاسوب، ثم تفتحه من متصفح هاتفك على شبكة Wi-Fi نفسها. <a href="./#cards">جرّب البطاقات هنا</a></p>
+              <p data-lang="en"><b>On a phone?</b> Install Wikae on a computer, then open it in your phone’s browser on the same Wi-Fi. <a href="./#cards">Try the cards here</a></p>
+            </div>
+            <div class="no-build" data-no-build>
+              <p data-lang="ar"><b>لم تُنشر ملفات التثبيت لهذا الإصدار بعد.</b> ثبّته من المصدر بالخطوات التالية، وستجدها هنا حين تُنشر.</p>
+              <p data-lang="en"><b>There are no ready-made installers for this version yet.</b> Install from source with the steps below. Installers will appear here as soon as they’re published.</p>
             </div>
             <div class="easy" data-easy="mac">
-              <h2 data-lang="ar">التحميل لنظام ماك (macOS)</h2>
-              <h2 data-lang="en">Download for macOS</h2>
-              <p data-lang="ar">تطبيق مكتبي متكامل يحتوي على كل ما تحتاجه، دون الحاجة لتثبيت أي برامج ملحقة.</p>
+              <h2 data-lang="ar">وِكَاء لماك</h2>
+              <h2 data-lang="en">Wikae for macOS</h2>
+              <p data-lang="ar">تطبيق واحد لا يحتاج إلى تثبيت غيره.</p>
               <p data-lang="en">One app with everything inside, nothing else to install.</p>
               <div class="easy-dl">
                 <a class="btn btn-primary btn-lg" data-mac-main
@@ -175,21 +122,20 @@
                     <path d="m7 10 5 5 5-5" />
                     <path d="M5 21h14" />
                   </svg>
-                  <span data-lang="ar">تحميل لأجهزة Apple Silicon (معالجات M1/M2/M3/M4)</span>
-                  <span data-lang="en">Download for Apple Silicon (M1/M2/M3/M4)</span>
+                  <span data-lang="ar">نزّل لأجهزة Apple Silicon</span>
+                  <span data-lang="en">Download for Apple Silicon</span>
                 </a>
                 <a class="easy-alt" data-mac-alt
                   href="https://github.com/Sidali-Djeghbal/wikae/releases/latest/download/Wikae-mac-intel.dmg">
-                  <span data-lang="ar">جهاز Mac بمعالج Intel؟ اضغط هنا للتحميل</span>
+                  <span data-lang="ar">جهازك بمعالج Intel؟</span>
                   <span data-lang="en">Mac with an Intel chip?</span>
                 </a>
               </div>
               <ol class="easy-how" data-lang="ar">
-                <li><span>افتح الملف الذي تم تحميله واسحب <b>وِكَاء</b> إلى مجلد <b>التطبيقات (Applications)</b>.</span>
+                <li><span>افتح الملف واسحب <b>وِكَاء</b> إلى مجلد <b>التطبيقات (Applications)</b>.</span>
                 </li>
-                <li><span>في المرة الأولى، قد يظهر تنبيه أمني لأن التطبيق غير موقع من Apple بعد. افتح <b>الطرفية
-                      (Terminal)</b> ونفذ السطرين التاليين:</span></li>
-                <li><span>اكتمل التثبيت! يمكنك الآن فتح التطبيق والبدء في الحفظ والمراجعة.</span></li>
+                <li><span>قد يمنعك ماك من فتحه أول مرة لأنه غير موقّع لدى Apple. افتح <b>الطرفية (Terminal)</b> ونفّذ السطرين التاليين:</span></li>
+                <li><span>افتح وِكَاء وابدأ المراجعة.</span></li>
               </ol>
               <ol class="easy-how" data-lang="en">
                 <li><span>Open the downloaded file and drag <b>Wikae</b> into <b>Applications</b>.</span></li>
@@ -201,11 +147,11 @@
                 <pre><span class="ps" data-ps>$ </span>xattr -dr com.apple.quarantine /Applications/Wikae.app
 <span class="ps" data-ps>$ </span>codesign --force --deep --sign - /Applications/Wikae.app</pre>
               </div>
-              <p class="fineprint" data-lang="ar">متوافق مع macOS 12 أو أحدث، بحجم حوالي 134 ميغابايت.</p>
+              <p class="fineprint" data-lang="ar">يتطلب macOS 12 أو أحدث، وحجمه نحو 134 ميغابايت.</p>
               <p class="fineprint" data-lang="en">macOS 12 or newer, about 134 MB. Apple Silicon &amp; Intel supported.
               </p>
               <button class="term-toggle" type="button" data-term-toggle aria-expanded="false">
-                <span data-lang="ar">تفضل التثبيت من المصدر عبر سطر الأوامر؟ اضغط هنا</span>
+                <span data-lang="ar">تفضّل سطر الأوامر؟ ثبّته من المصدر</span>
                 <span data-lang="en">Prefer the terminal? Install from source</span>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
                   stroke-linejoin="round" aria-hidden="true">
@@ -215,9 +161,9 @@
             </div>
 
             <div class="easy" data-easy="windows">
-              <h2 data-lang="ar">التحميل لنظام ويندوز (Windows)</h2>
-              <h2 data-lang="en">Download for Windows</h2>
-              <p data-lang="ar">ملف تثبيت موحد وبنقرة واحدة، دون الحاجة لصلاحيات مدير النظام أو فتح سطر الأوامر.</p>
+              <h2 data-lang="ar">وِكَاء لويندوز</h2>
+              <h2 data-lang="en">Wikae for Windows</h2>
+              <p data-lang="ar">ملف تثبيت واحد، ولا يطلب صلاحيات المدير.</p>
               <p data-lang="en">One installer with everything inside. No terminal, no administrator password.</p>
               <div class="easy-dl">
                 <a class="btn btn-primary btn-lg"
@@ -228,8 +174,8 @@
                     <path d="m7 10 5 5 5-5" />
                     <path d="M5 21h14" />
                   </svg>
-                  <span data-lang="ar">تحميل لنظام ويندوز (.exe)</span>
-                  <span data-lang="en">Download for Windows (.exe)</span>
+                  <span data-lang="ar">نزّل لويندوز (.exe)</span>
+                  <span data-lang="en">Wikae for Windows (.exe)</span>
                 </a>
               </div>
               <ol class="easy-how" data-lang="ar">
@@ -247,7 +193,7 @@
               </p>
               <p class="fineprint" data-lang="en">Windows 10 or 11 (64-bit), about 134 MB.</p>
               <button class="term-toggle" type="button" data-term-toggle aria-expanded="false">
-                <span data-lang="ar">تفضل التثبيت من المصدر عبر سطر الأوامر؟ اضغط هنا</span>
+                <span data-lang="ar">تفضّل سطر الأوامر؟ ثبّته من المصدر</span>
                 <span data-lang="en">Prefer the terminal? Install from source</span>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
                   stroke-linejoin="round" aria-hidden="true">
@@ -257,9 +203,9 @@
             </div>
 
             <div class="easy" data-easy="linux">
-              <h2 data-lang="ar">التحميل لنظام لينكس (Linux)</h2>
-              <h2 data-lang="en">Download for Linux</h2>
-              <p data-lang="ar">حزم مستقلة ومجهزة بحسب التوزيعة التي تعمل عليها.</p>
+              <h2 data-lang="ar">وِكَاء للينكس</h2>
+              <h2 data-lang="en">Wikae for Linux</h2>
+              <p data-lang="ar">اختر الحزمة المناسبة لتوزيعتك.</p>
               <p data-lang="en">One app with everything inside, in the format your distribution uses.</p>
               <div class="easy-dl">
                 <a class="btn btn-primary btn-lg"
@@ -270,26 +216,26 @@
                     <path d="m7 10 5 5 5-5" />
                     <path d="M5 21h14" />
                   </svg>
-                  <span data-lang="ar">توزيعات Ubuntu و Debian و Mint (.deb)</span>
+                  <span data-lang="ar">Ubuntu وDebian وMint (.deb)</span>
                   <span data-lang="en">Ubuntu, Debian, Mint (.deb)</span>
                 </a>
                 <a class="easy-alt"
                   href="https://github.com/Sidali-Djeghbal/wikae/releases/latest/download/Wikae-linux-x86_64.rpm">
-                  <span data-lang="ar">توزيعات Fedora و openSUSE (.rpm)</span>
+                  <span data-lang="ar">Fedora وopenSUSE (.rpm)</span>
                   <span data-lang="en">Fedora or openSUSE (.rpm)</span>
                 </a>
                 <a class="easy-alt"
                   href="https://github.com/Sidali-Djeghbal/wikae/releases/latest/download/Wikae-linux-x86_64.AppImage">
-                  <span data-lang="ar">كافة التوزيعات الأخرى (AppImage)</span>
+                  <span data-lang="ar">سائر التوزيعات (AppImage)</span>
                   <span data-lang="en">Any other distribution (AppImage)</span>
                 </a>
               </div>
               <ol class="easy-how" data-lang="ar">
-                <li><span>افتح الحزمة <b>.deb</b> أو <b>.rpm</b> لتثبيتها بمدير الحزم، أو عبر الطرفية:
+                <li><span>افتح الحزمة <b>.deb</b> أو <b>.rpm</b> لتثبيتها، أو نفّذ في الطرفية:
                     <code>sudo apt install ./Wikae-linux-amd64.deb</code></span></li>
-                <li><span>أو بالنسبة لحزمة <b>AppImage</b>: امنح الملف صلاحية التنفيذ
-                    (<code>chmod +x Wikae-linux-x86_64.AppImage</code>) وافتحه مباشرة.</span></li>
-                <li><span>اكتمل التثبيت! ستجد وِكَاء متاحاً في قائمة تطبيقاتك.</span></li>
+                <li><span>وفي <b>AppImage</b> اجعل الملف قابلاً للتنفيذ
+                    (<code>chmod +x Wikae-linux-x86_64.AppImage</code>) ثم افتحه.</span></li>
+                <li><span>تجد وِكَاء في قائمة التطبيقات.</span></li>
               </ol>
               <ol class="easy-how" data-lang="en">
                 <li><span>Open the <b>.deb</b> or <b>.rpm</b> package, or run:
@@ -298,10 +244,10 @@
                     (<code>chmod +x Wikae-linux-x86_64.AppImage</code>) and run directly.</span></li>
                 <li><span>That's it. Wikae is ready to use in your app menu.</span></li>
               </ol>
-              <p class="fineprint" data-lang="ar">بنية 64 بت (x86_64)، بحجم يتراوح بين 112 و 139 ميغابايت.</p>
+              <p class="fineprint" data-lang="ar">لأجهزة 64 بت (x86_64)، والحجم بين 112 و139 ميغابايت.</p>
               <p class="fineprint" data-lang="en">64-bit (x86_64), about 112 to 139 MB.</p>
               <button class="term-toggle" type="button" data-term-toggle aria-expanded="false">
-                <span data-lang="ar">تفضل التثبيت من المصدر عبر سطر الأوامر؟ اضغط هنا</span>
+                <span data-lang="ar">تفضّل سطر الأوامر؟ ثبّته من المصدر</span>
                 <span data-lang="en">Prefer the terminal? Install from source</span>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
                   stroke-linejoin="round" aria-hidden="true">
@@ -311,17 +257,16 @@
             </div>
 
             <div class="term-install" data-term-install>
-              <h2 data-lang="ar">التثبيت من الشيفرة المصدرية</h2>
+              <h2 data-lang="ar">التثبيت من المصدر</h2>
               <h2 data-lang="en">Install from source</h2>
-              <p data-lang="ar">أربع خطوات بسيطة وسيعمل التطبيق على جهازك. يمكنك تحديثه لاحقاً عبر <code>git pull</code>
-                و <code>npm run build</code>.</p>
+              <p data-lang="ar">أربع خطوات في الطرفية. وللتحديث لاحقاً نفّذ <code>git pull</code> ثم <code>npm run build</code>.</p>
               <p data-lang="en">Four steps and Wikae is running. Update it later with <code>git pull</code> and
                 <code>npm run build</code>.
               </p>
               <ol class="steps">
                 <li>
                   <div>
-                    <h3 data-lang="ar">تثبيت بيئة Node.js الإصدار 24 أو أحدث</h3>
+                    <h3 data-lang="ar">ثبّت Node.js 24 أو أحدث</h3>
                     <h3 data-lang="en">Install Node 24 or newer</h3>
                     <p data-node-note data-os-note aria-live="polite"></p>
                     <div class="cmd">
@@ -336,9 +281,9 @@
                 </li>
                 <li>
                   <div>
-                    <h3 data-lang="ar">استنساخ المستودع وبناء الواجهة</h3>
+                    <h3 data-lang="ar">انسخ المستودع وابنِ الواجهة</h3>
                     <h3 data-lang="en">Get Wikae and build the app</h3>
-                    <p data-lang="ar">انسخ المستودع وثبّت الحزم وابنِ الواجهة لمرة واحدة:</p>
+                    <p data-lang="ar">مرة واحدة عند التثبيت:</p>
                     <p data-lang="en">Clone the repository, install dependencies and build once:</p>
                     <div class="cmd">
                       <pre><span class="ps" data-ps>$ </span>git clone https://github.com/Sidali-Djeghbal/wikae.git
@@ -368,7 +313,7 @@ npm run build"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
                           <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
                         </svg></button>
                     </div>
-                    <p style="margin-top:.7rem" data-lang="ar">ثم افتح الرابط <a
+                    <p style="margin-top:.7rem" data-lang="ar">ثم افتح <a
                         href="http://127.0.0.1:4610">127.0.0.1:4610</a> في متصفحك.</p>
                     <p style="margin-top:.7rem" data-lang="en">Then open <a
                         href="http://127.0.0.1:4610">127.0.0.1:4610</a> in your browser.</p>
@@ -376,14 +321,14 @@ npm run build"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
                 </li>
                 <li>
                   <div>
-                    <h3 data-lang="ar">استيراد حزمة متشابهات القرآن</h3>
-                    <h3 data-lang="en">Try the Quran Mutashabihat deck</h3>
-                    <p data-lang="ar">بطاقات تفاعلية بالرسم العثماني لاكتشاف المتشابهات وضبط الفروق اللفظية:</p>
-                    <p data-lang="en">Interactive Quranic cards with Uthmani script and pivotal distinctions:</p>
+                    <h3 data-lang="ar">أضف حزمة متشابهات البقرة</h3>
+                    <h3 data-lang="en">Try the al-Baqarah look-alikes pack</h3>
+                    <p data-lang="ar">بطاقات بالرسم العثماني لضبط المتشابهات:</p>
+                    <p data-lang="en">Cards in Uthmani script for telling look-alike verses apart:</p>
                     <div class="cmd">
-                      <pre><span class="ps" data-ps>$ </span>wikae market install deck-quran-mutashabihat</pre>
+                      <pre><span class="ps" data-ps>$ </span>node bin/wikae.js market install quran-mutashabihat-baqarah</pre>
                       <button class="copy-btn" type="button" aria-label="Copy"
-                        data-copy-text="wikae market install deck-quran-mutashabihat"><svg
+                        data-copy-text="node bin/wikae.js market install quran-mutashabihat-baqarah"><svg
                           viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
                           stroke-linejoin="round">
                           <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
@@ -398,17 +343,17 @@ npm run build"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 
           <div class="side">
             <div class="dl-card">
-              <h2 style="font-size:1.05rem" data-lang="ar">أول ٦٠ ثانية بعد التثبيت</h2>
-              <h2 style="font-size:1.05rem" data-lang="en">Your first 60 seconds</h2>
+              <h2 style="font-size:1.05rem" data-lang="ar">بعد التثبيت</h2>
+              <h2 style="font-size:1.05rem" data-lang="en">After installing</h2>
               <ul class="reqs" data-lang="ar">
-                <li><span><b>١. افتح وِكَاء مباشرة</b> — لا يتطلب إنشاء حساب أو اتصالاً بالإنترنت.</span></li>
-                <li><span><b>٢. اختر رزمة البداية</b> — ثبّت <em>متشابهات القرآن</em> أو <em>جزء عمّ</em> أو <em>الأربعين النووية</em> بنقرة واحدة من المتجر المدمج، أو استورد ملف <code>.apkg</code> من Anki.</span></li>
-                <li><span><b>٣. ابدأ جلستك الأولى</b> — ١٠ دقائق يومياً تضبطها خوارزمية FSRS-6 تلقائياً.</span></li>
+                <li><span><b>افتح وِكَاء.</b> لا يطلب حساباً ولا اتصالاً.</span></li>
+                <li><span><b>اختر ما تراجعه.</b> ثبّت من المتجر متشابهات البقرة أو تحفة الأطفال أو الأربعين النووية، أو استورد بطاقاتك من Anki.</span></li>
+                <li><span><b>ابدأ المراجعة.</b> ثم عُد كل يوم إلى ما حان موعده.</span></li>
               </ul>
               <ul class="reqs" data-lang="en">
-                <li><span><b>1. Launch immediately</b> — no account, cloud sign-up, or internet required.</span></li>
-                <li><span><b>2. Pick a starter pack</b> — install <em>Quranic Mutashabihat</em>, <em>Juz' Amma</em>, or <em>An-Nawawi's Forty Hadith</em> in one click from the built-in Market, or import an Anki <code>.apkg</code>.</span></li>
-                <li><span><b>3. Start a 10-minute session</b> — FSRS-6 schedules each verse right before you forget.</span></li>
+                <li><span><b>Open Wikae.</b> No account and no connection needed.</span></li>
+                <li><span><b>Choose what to review.</b> Install al-Baqarah look-alikes, Tuhfat al-Atfal or an-Nawawi’s Forty Hadith from the Market, or import your Anki cards.</span></li>
+                <li><span><b>Start reviewing.</b> Then come back each day to what’s due.</span></li>
               </ul>
             </div>
             <a class="dl-link" href="https://github.com/Sidali-Djeghbal/wikae/archive/refs/heads/main.zip">
@@ -418,8 +363,7 @@ npm run build"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
                   <polyline points="7 10 12 15 17 10" />
                   <line x1="12" x2="12" y1="15" y2="3" />
                 </svg></span>
-              <span data-lang="ar"><b>الشيفرة المصدرية (.zip)</b><span>تحميل أرشيف مضغوط للمشروع وتشغيله
-                  يدوياً.</span></span>
+              <span data-lang="ar"><b>الشيفرة المصدرية (.zip)</b><span>المشروع كاملاً في ملف مضغوط.</span></span>
               <span data-lang="en"><b>Source code (.zip)</b><span>Download repository archive to install without
                   git.</span></span>
               <span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -433,7 +377,7 @@ npm run build"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
                   <path
                     d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" />
                 </svg></span>
-              <span data-lang="ar"><b>مستودع GitHub</b><span>الشيفرات والإصدارات والبلاغات وسجل التطوير.</span></span>
+              <span data-lang="ar"><b>مستودع GitHub</b><span>الشيفرة والإصدارات والبلاغات.</span></span>
               <span data-lang="en"><b>GitHub repository</b><span>Code, releases, issues and discussions.</span></span>
               <span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                   stroke-linecap="round" stroke-linejoin="round">
@@ -442,13 +386,13 @@ npm run build"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
                 </svg></span>
             </a>
             <div class="dl-card">
-              <h2 style="font-size:1.05rem" data-lang="ar">متطلبات التشغيل</h2>
+              <h2 style="font-size:1.05rem" data-lang="ar">المتطلبات</h2>
               <h2 style="font-size:1.05rem" data-lang="en">Requirements</h2>
               <ul class="reqs" data-lang="ar">
-                <li><span>لا توجد متطلبات خاصة لحزم سطح المكتب المستقلة.</span></li>
-                <li><span>بيئة <b>Node 24 أو أحدث</b> فقط عند التثبيت من المصدر.</span></li>
-                <li><span>أنظمة <b>macOS 12+</b> أو <b>Windows 10/11</b> أو <b>Linux 64 بت</b>.</span></li>
-                <li><span>مفتاح API فقط في حال الرغبة بتفعيل المصحح بالذكاء الاصطناعي.</span></li>
+                <li><span>ملفات التثبيت لا تحتاج إلى برامج أخرى.</span></li>
+                <li><span>التثبيت من المصدر يحتاج إلى <b>Node 24 أو أحدث</b>.</span></li>
+                <li><span><b>macOS 12</b> أو أحدث، أو <b>Windows 10/11</b>، أو <b>Linux 64 بت</b>.</span></li>
+                <li><span>مفتاح API إن أردت التصحيح بالذكاء الاصطناعي.</span></li>
               </ul>
               <ul class="reqs" data-lang="en">
                 <li><span>Nothing extra for standalone desktop apps.</span></li>
@@ -463,107 +407,7 @@ npm run build"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     </section>
   </main>
 
-  <footer class="footer">
-    <div class="wrap" data-lang="ar">
-      <div>
-        <a href="./" class="wordmark"><span class="wikae-ar">وِكَاء</span></a>
-        <p>رِباطُ المحفوظ وإتقان المتشابهات بالتكرار المتباعد الذكي.</p>
-      </div>
-      <div>
-        <h4>المنتج</h4>
-        <ul>
-          <li><a href="./#mutashabihat">المتشابهات</a></li>
-          <li><a href="./#cards">البطاقات</a></li>
-          <li><a href="./#grading">التقييم الذكي</a></li>
-          <li><a href="./#tempo">خوارزمية FSRS</a></li>
-          <li><a href="./#exams">الختمة والمواعيد</a></li>
-          <li><a href="./#stats">الإحصائيات</a></li>
-          <li><a href="./#anki">استيراد Anki</a></li>
-          <li><a href="./#market">المتجر</a></li>
-          <li><a href="download.html">التحميل</a></li>
-        </ul>
-      </div>
-      <div>
-        <h4>التوثيق</h4>
-        <ul>
-          <li><a href="https://github.com/Sidali-Djeghbal/wikae#readme">دليل المشروع</a></li>
-          <li><a href="https://github.com/Sidali-Djeghbal/wikae/blob/main/docs/packs.md">الحزم التعليمية</a></li>
-          <li><a href="https://github.com/Sidali-Djeghbal/wikae/blob/main/docs/types.md">أنواع البطاقات</a></li>
-          <li><a href="https://github.com/Sidali-Djeghbal/wikae/blob/main/docs/cli.md">أوامر سطر الأوامر</a></li>
-        </ul>
-      </div>
-      <div>
-        <h4>المشروع</h4>
-        <ul>
-          <li><a href="https://github.com/Sidali-Djeghbal/wikae">المستودع البرمجي</a></li>
-          <li><a href="https://github.com/Sidali-Djeghbal/wikae/releases">الإصدارات</a></li>
-          <li><a href="https://github.com/Sidali-Djeghbal/wikae/blob/main/CHANGELOG.md">سجل التغييرات</a></li>
-          <li><a href="https://github.com/Sidali-Djeghbal/wikae/issues">البلاغات والمقترحات</a></li>
-        </ul>
-      </div>
-      <div>
-        <h4>المساعدة</h4>
-        <ul>
-          <li><a href="support">الدعم الفني</a></li>
-          <li><a href="mailto:contact@djeghbal.me">تواصل معنا</a></li>
-          <li><a href="terms">الشروط والأحكام</a></li>
-          <li><a href="privacy">سياسة الخصوصية</a></li>
-        </ul>
-      </div>
-      <div class="fine"><span>رخصة AGPL-3.0 · © 2026 سيدعلي والمساهمون</span><span>رِباطُ المحفوظ وإتقان
-          المتشابهات</span></div>
-    </div>
-
-    <div class="wrap" data-lang="en">
-      <div>
-        <a href="./" class="wordmark"><span class="wikae-en">Wikae</span></a>
-        <p>Spaced-repetition practice for Quran, Mutashabihat and knowledge.</p>
-      </div>
-      <div>
-        <h4>Product</h4>
-        <ul>
-          <li><a href="./#mutashabihat">Mutashabihat</a></li>
-          <li><a href="./#cards">Cards</a></li>
-          <li><a href="./#grading">Grading</a></li>
-          <li><a href="./#tempo">FSRS Algorithm</a></li>
-          <li><a href="./#exams">Deadlines</a></li>
-          <li><a href="./#stats">Stats</a></li>
-          <li><a href="./#anki">Anki Import</a></li>
-          <li><a href="./#market">Market</a></li>
-          <li><a href="download.html">Download</a></li>
-        </ul>
-      </div>
-      <div>
-        <h4>Docs</h4>
-        <ul>
-          <li><a href="https://github.com/Sidali-Djeghbal/wikae#readme">README</a></li>
-          <li><a href="https://github.com/Sidali-Djeghbal/wikae/blob/main/docs/packs.md">Packs</a></li>
-          <li><a href="https://github.com/Sidali-Djeghbal/wikae/blob/main/docs/types.md">Card Types</a></li>
-          <li><a href="https://github.com/Sidali-Djeghbal/wikae/blob/main/docs/cli.md">CLI Reference</a></li>
-        </ul>
-      </div>
-      <div>
-        <h4>Project</h4>
-        <ul>
-          <li><a href="https://github.com/Sidali-Djeghbal/wikae">GitHub</a></li>
-          <li><a href="https://github.com/Sidali-Djeghbal/wikae/releases">Releases</a></li>
-          <li><a href="https://github.com/Sidali-Djeghbal/wikae/blob/main/CHANGELOG.md">Changelog</a></li>
-          <li><a href="https://github.com/Sidali-Djeghbal/wikae/issues">Issues</a></li>
-        </ul>
-      </div>
-      <div>
-        <h4>Help</h4>
-        <ul>
-          <li><a href="support">Support</a></li>
-          <li><a href="mailto:contact@djeghbal.me">Contact</a></li>
-          <li><a href="terms">Terms</a></li>
-          <li><a href="privacy">Privacy</a></li>
-        </ul>
-      </div>
-      <div class="fine"><span>AGPL-3.0 · © 2026 Sidali and contributors</span><span>Spaced-repetition for Quran &amp;
-          knowledge</span></div>
-    </div>
-  </footer>
+  <footer class="footer"></footer>
 </body>
 
 </html>

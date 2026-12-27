@@ -119,9 +119,6 @@ html[dir="rtl"] .doc ol {
   padding-left: 0;
   padding-right: 1.3rem;
 }
-html[dir="rtl"] .faq summary {
-  flex-direction: row-reverse;
-}
 html[dir="rtl"] .plan {
   text-align: right;
 }
