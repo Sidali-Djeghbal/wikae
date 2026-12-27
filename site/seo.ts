@@ -35,7 +35,7 @@ export const PAGES: Record<string, Record<Lang, Text>> = {
 };
 
 const NAME = { ar: "وِكَاء", en: "Wikae" }, LOCALE = { ar: "ar_AR", en: "en_US" };
-const ALT = { ar: "وِكَاء: تعاهَدْ حفظك قبل أن يتفلّت. حلقة الأجزاء الثلاثين، وفي وسطها ورد اليوم: 6 صفحات وثلاثة عشر سطراً.", en: "Wikae: keep what you’ve memorized. A ring of the thirty juz with today’s portion in the middle: 6 pages and 13 lines." };
+const ALT = { ar: "شعار وِكَاء وعبارة: تعاهَدْ حفظك قبل أن يتفلّت، وبجانبهما خطط الختمة والورد اليومي في التطبيق.", en: "The Wikae logo and the words Keep what you’ve memorized, beside the app’s khatma plans and daily portion." };
 const attr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
 /** The served file for a page: "" for the Arabic home page. */
