@@ -1,5 +1,29 @@
 # Changelog
 
+## [2.11.0](https://github.com/Sidali-Djeghbal/wikae/compare/v2.10.2...v2.11.0) (2026-12-27)
+
+
+### Features
+
+* add progressive market media batches, random study ordering, and market cover fallback ([781209a](https://github.com/Sidali-Djeghbal/wikae/commit/781209a732b9c329e6e734065867afbbb2655cac))
+* **core,cli,server:** add Khatma planner, Quran mastery APIs, and riwayah launch preferences ([28b9e44](https://github.com/Sidali-Djeghbal/wikae/commit/28b9e449b0a3e4272a27685fbc5cddb14089c212))
+* **site:** add per-language pages, share images and structured data ([82e5120](https://github.com/Sidali-Djeghbal/wikae/commit/82e512052d4e336267fbed8a6bc6b4c54626272c))
+* **site:** redesign the share images around the logo and the app ([5a1b0a4](https://github.com/Sidali-Djeghbal/wikae/commit/5a1b0a4082df5362706f1b6a75c5ad83d473d380))
+* **site:** redesign the website with a new film, live cards and recitations ([8d3155b](https://github.com/Sidali-Djeghbal/wikae/commit/8d3155b1bc95f17efeb61fedcfd41148dee53746))
+* **types,runtime:** add five Quran mastery card types and external reference support ([8434722](https://github.com/Sidali-Djeghbal/wikae/commit/8434722638a80be0b101b88d52609b914548fe1b))
+* **web:** add Quran and Khatma workspace and per-launch riwayah selector ([16c22d7](https://github.com/Sidali-Djeghbal/wikae/commit/16c22d747d45a8d29d91f084f0cf6552f13de68b))
+
+
+### Bug Fixes
+
+* **browser:** add missing node shims for mobile build ([383b3e4](https://github.com/Sidali-Djeghbal/wikae/commit/383b3e405ab4497cf0fd0f0f1f6e73bf694cf74b))
+* **khatma:** track rebalance baseline in progress ([e39fb29](https://github.com/Sidali-Djeghbal/wikae/commit/e39fb29ccb0b672b2a2bd5bab62e33beec0563cd))
+* **khatma:** use local study day for today and streaks ([0fe7af0](https://github.com/Sidali-Djeghbal/wikae/commit/0fe7af0c2c021df9daf5b6e6277254f2f7241fe6))
+* **quran:** show the daily portion in pages and lines ([ebd97d5](https://github.com/Sidali-Djeghbal/wikae/commit/ebd97d56901e52619d76acd573bc0a3bba63d78a))
+* **showcase:** correct the Warsh readings of ad-Duha 4 ([6577903](https://github.com/Sidali-Djeghbal/wikae/commit/6577903351b4220d5d901548629df5090146229a))
+* **sync:** sync khatma plans and exam history ([9b78cd3](https://github.com/Sidali-Djeghbal/wikae/commit/9b78cd3940500aa453e4f76b2e5a24628f853b8f))
+* **web:** download packs through authenticated fetch ([d556547](https://github.com/Sidali-Djeghbal/wikae/commit/d556547dd1ce7b20621499a30d827e4168412d14))
+
 ## [2.10.2](https://github.com/Sidali-Djeghbal/wikae/compare/v2.10.1...v2.10.2) (2026-11-23)
 
 
