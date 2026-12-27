@@ -1,6 +1,7 @@
 import type { Etude } from "../engine.ts";
 import { muted, rows, safeSettings, TABLES } from "./log.ts";
 import { emptyCard } from "../scheduler.ts";
+import { sanitizeKhatmaStore } from "../khatma.ts";
 
 /** Rebuild the relational view of the registers. Local integer handles survive each rebuild. */
 export function project(e: Etude) {
@@ -74,6 +75,8 @@ export function project(e: Etude) {
           if (k === "dayStartHour" && !(typeof v === "number" && Number.isInteger(v))) continue;
           try { e.updateSettings({[k]:v}); } catch { /* an invalid value from another device is ignored */ }
         }
+      } else if (key === "khatma") {
+        db.setSetting("khatma", sanitizeKhatmaStore(clean(r.value)));
       }
       for (const r of data.get("type_assets")!.values()) {
         const bytes = db.get("SELECT bytes FROM sync_blobs WHERE hash=?",r.hash)?.bytes;

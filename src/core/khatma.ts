@@ -160,6 +160,11 @@ const TRACK_TITLES: Record<QuranTrack, { ar: string; en: string }> = {
   tajweed: { ar: "امتحان أحكام التجويد والقراءات", en: "Tajweed & Qira'at" },
   tadabbur: { ar: "امتحان التدبر والتفسير", en: "Tadabbur & Tafsir" },
 };
+const TRACKS: readonly QuranTrack[] = ["memorization", "tajweed", "tadabbur"];
+const GOAL_KINDS: readonly KhatmaGoalKind[] = ["memorize", "consolidate", "review", "recite", "qiraat", "exam_prep"];
+const PRESET_IDS: readonly KhatmaPresetId[] = ["tathbeet_juz_amma", "review_5_juz", "exam_10_juz_month", "full_quran_year", "custom"];
+const RIWAYAHS: readonly QiraatRiwayah[] = ["hafs", "warsh", "both"];
+const BADAL_MODES: readonly WarshBadalMode[] = ["qasr", "tawassut", "tul", "all"];
 
 export const KHATMA_PRESETS: readonly KhatmaPresetSpec[] = [
   {
@@ -246,12 +251,108 @@ function rubRangeAssignment(startRub1: number, count: number): TodayAssignment |
   return { fromJuz, toJuz, fromSurah, fromSurahAr, fromAyah, toSurah, toSurahAr, toAyah, rubCount, pagesApprox, labelAr };
 }
 
-function readStore(e: Etude): KhatmaStore {
-  const raw = e.db.setting<Partial<KhatmaStore>>("khatma", {});
+const isRecord = (v: unknown): v is Record<string, any> => !!v && typeof v === "object" && !Array.isArray(v);
+const text = (v: unknown, max = 1000) => (typeof v === "string" ? v.slice(0, max) : "");
+const intIn = (v: unknown, min: number, max: number) => {
+  const n = Number(v);
+  return Number.isInteger(n) && n >= min && n <= max ? n : null;
+};
+const numIn = (v: unknown, min: number, max: number, fallback: number) => {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, Math.round(n * 100) / 100)) : fallback;
+};
+const oneOf = <T extends string>(v: unknown, allowed: readonly T[], fallback: T): T => (allowed.includes(v as T) ? (v as T) : fallback);
+const validDate = (v: unknown): v is string =>
+  typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`));
+
+function safePlan(raw: unknown): KhatmaPlan | null {
+  if (!isRecord(raw)) return null;
+  const id = text(raw.id, 200);
+  const title = text(raw.title, 500);
+  const fromJuz = intIn(raw.fromJuz, 1, 30);
+  const toJuz = intIn(raw.toJuz, 1, 30);
+  if (!id || !title || fromJuz === null || toJuz === null || toJuz < fromJuz) return null;
+  if (!validDate(raw.startDate) || !validDate(raw.targetDate) || raw.targetDate < raw.startDate) return null;
+  const logs = (Array.isArray(raw.logs) ? raw.logs : []).flatMap((x): KhatmaLog[] => {
+    if (!isRecord(x) || !validDate(x.date)) return [];
+    const note = typeof x.note === "string" && x.note.trim() ? x.note.slice(0, 2000) : undefined;
+    return [{ date: x.date, rub: numIn(x.rub, 0, 10_000, 0), ...(note ? { note } : {}) }];
+  });
   return {
-    plans: Array.isArray(raw.plans) ? raw.plans : [],
-    exams: Array.isArray(raw.exams) ? raw.exams : [],
+    id,
+    title,
+    presetId: oneOf(raw.presetId, PRESET_IDS, "custom"),
+    goalKind: oneOf(raw.goalKind, GOAL_KINDS, "review"),
+    fromJuz,
+    toJuz,
+    riwayah: oneOf(raw.riwayah, RIWAYAHS, "hafs"),
+    warshBadal: oneOf(raw.warshBadal, BADAL_MODES, "qasr"),
+    startDate: raw.startDate,
+    targetDate: raw.targetDate,
+    linkedDecks: (Array.isArray(raw.linkedDecks) ? raw.linkedDecks : [])
+      .filter((x: unknown): x is string => typeof x === "string")
+      .map((x) => x.slice(0, 500))
+      .slice(0, 500),
+    completedRub: numIn(raw.completedRub, 0, (toJuz - fromJuz + 1) * 8, 0),
+    logs: logs.slice(-5000),
+    active: raw.active !== false,
+    createdAt: text(raw.createdAt, 64),
+    updatedAt: text(raw.updatedAt, 64),
   };
+}
+
+function safeExam(raw: unknown): JuzExamRecord | null {
+  if (!isRecord(raw)) return null;
+  const id = text(raw.id, 200);
+  const juz = intIn(raw.juz, 1, 30);
+  if (!id || juz === null) return null;
+  const sections = (Array.isArray(raw.sections) ? raw.sections : []).flatMap((x): JuzExamSectionScore[] => {
+    if (!isRecord(x) || !TRACKS.includes(x.track)) return [];
+    const track = x.track as QuranTrack;
+    return [
+      {
+        track,
+        titleAr: text(x.titleAr) || TRACK_TITLES[track].ar,
+        total: numIn(x.total, 0, 10_000, 0),
+        answered: numIn(x.answered, 0, 10_000, 0),
+        score: numIn(x.score, 0, 1, 0),
+        percent: numIn(x.percent, 0, 100, 0),
+        passed: x.passed === true,
+      },
+    ];
+  });
+  const planId = text(raw.planId, 200);
+  return {
+    id,
+    juz,
+    juzNameAr: text(raw.juzNameAr) || JUZS[juz - 1].nameAr,
+    ...(planId ? { planId } : {}),
+    completedAt: text(raw.completedAt, 64),
+    totalQuestions: numIn(raw.totalQuestions, 0, 10_000, sections.reduce((n, s) => n + s.total, 0)),
+    overallPercent: numIn(raw.overallPercent, 0, 100, 0),
+    verdictAr: text(raw.verdictAr),
+    passed: raw.passed === true,
+    sections,
+    weakestTrack: TRACKS.includes(raw.weakestTrack) ? raw.weakestTrack : null,
+  };
+}
+
+/** Keeps synced or stored Khatma data in the shape the planner expects. */
+export function sanitizeKhatmaStore(raw: unknown): KhatmaStore {
+  const store = isRecord(raw) ? raw : {};
+  const plans = (Array.isArray(store.plans) ? store.plans : []).flatMap((p: unknown): KhatmaPlan[] => {
+    const safe = safePlan(p);
+    return safe ? [safe] : [];
+  });
+  const exams = (Array.isArray(store.exams) ? store.exams : []).flatMap((x: unknown): JuzExamRecord[] => {
+    const safe = safeExam(x);
+    return safe ? [safe] : [];
+  });
+  return { plans: plans.slice(0, 500), exams: exams.slice(0, 200) };
+}
+
+function readStore(e: Etude): KhatmaStore {
+  return sanitizeKhatmaStore(e.db.setting("khatma", {}));
 }
 
 function writeStore(e: Etude, store: KhatmaStore) {

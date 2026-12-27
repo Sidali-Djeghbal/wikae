@@ -171,6 +171,38 @@ test("synced settings can't carry provider URLs or unsanitized theme CSS from an
   }finally{e.close();rmSync(dir,{recursive:true,force:true});}
 });
 
+test("khatma plans and exam history sync between devices",async()=>{
+  const dir=temp();
+  const a=await Etude.open(join(dir,"a.db"),{home:join(dir,"ha")});
+  const b=await Etude.open(join(dir,"b.db"),{home:join(dir,"hb")});
+  try {
+    const folder=join(dir,"shared");
+    for(const e of [a,b]){syncFor(e).setup({folder});await syncFor(e).unlock({password});}
+    const plan=a.createKhatmaPlan({presetId:"tathbeet_juz_amma",title:"Synced Khatma"});
+    a.logKhatmaProgress(plan.id,{rub:2,note:"first session"});
+    const exam=a.completeJuzExam({juz:30,planId:plan.id,answers:[{track:"memorization",score:1},{track:"tajweed",score:0.8}]});
+    await syncFor(a).now();
+    await syncFor(b).now();
+    const overview=b.quranOverview();
+    assert.equal(overview.plans.length,1);
+    assert.equal(overview.plans[0].title,"Synced Khatma");
+    assert.equal(overview.plans[0].completedRub,2);
+    assert.equal(overview.plans[0].logs[0].note,"first session");
+    assert.equal(overview.exams.length,1);
+    assert.equal(overview.exams[0].id,exam.id);
+    assert.equal(overview.exams[0].planId,plan.id);
+    assert.equal(overview.exams[0].passed,true);
+    // A compromised device's malformed khatma row is sanitized before it reaches the planner.
+    receive(b.db,"evil-khatma",{v:1,table:"settings",key:"khatma",stamp:[Date.now()+60000,0,"zz"],fields:{
+      "/value/plans":[{id:"bad",title:"Bad",fromJuz:99,toJuz:1,startDate:"x",targetDate:"y"}],
+      "/value/exams":"oops",
+    }});
+    const { project } = await import("../src/core/sync/project.ts");project(b);
+    assert.equal(b.quranOverview().plans.length,0);
+    assert.equal(b.quranOverview().exams.length,0);
+  }finally{a.close();b.close();rmSync(dir,{recursive:true,force:true});}
+});
+
 test("a recovery key with a non-canonical 57th character is rejected",async()=>{
   const key=await generateRecoveryKey();
   assert.equal((await parseRecoveryKey(key)).length,30);

@@ -1,4 +1,5 @@
 import type { Db, Row } from "../db.ts";
+import { sanitizeKhatmaStore } from "../khatma.ts";
 
 export type Stamp = [number, number, string];
 export function tick(last: Stamp, remote?: Stamp, now = Date.now()): Stamp {
@@ -49,7 +50,7 @@ function rowExpr(db: Db, table: string, prefix: string) {
   }).join(",")})`;
 }
 function allowed(table: string, p: string) {
-  if (table === "settings") return `${p}.key='settings'`;
+  if (table === "settings") return `${p}.key IN ('settings','khatma')`;
   if (table === "types" || table === "schedulers") return `${p}.builtin=0`;
   return "1";
 }
@@ -119,7 +120,10 @@ function normal(table: string, raw: Row) {
   const r = { ...raw };
   if (Array.isArray(r.card_id)) r.card_id = JSON.stringify(r.card_id);
   for (const col of ["fields", "config", "def"]) if (typeof r[col] === "string") r[col] = JSON.parse(r[col]);
-  if (table === "settings") r.value = safeSettings(JSON.parse(r.value));
+  if (table === "settings") {
+    const value = JSON.parse(r.value);
+    r.value = r.key === "khatma" ? sanitizeKhatmaStore(value) : safeSettings(value);
+  }
   if (table === "items") {
     r.tags = Object.fromEntries((JSON.parse(r.tags) as string[]).map(t => [t, true]));
     delete r.title; delete r.search;
