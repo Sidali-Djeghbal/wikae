@@ -200,6 +200,25 @@ export function statSync(path: string) {
   return { isFile: () => !!f, isDirectory: () => !f, size: f ? f.length : 0, mtimeMs: Date.now(), mtime: new Date() };
 }
 
+export function lstatSync(path: string) {
+  return { ...statSync(path), isSymbolicLink: () => false };
+}
+
+export function createReadStream(path: string, opts: { start?: number; end?: number } = {}) {
+  const p = norm(path);
+  const data = files.get(p);
+  if (!data) throw err("ENOENT", "open", p);
+  const start = Math.max(0, opts.start ?? 0);
+  const end = opts.end === undefined ? data.length - 1 : Math.min(data.length - 1, opts.end);
+  const chunk = data.slice(start, end + 1);
+  return new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(chunk);
+      controller.close();
+    },
+  });
+}
+
 export function readdirSync(path: string, opts?: { withFileTypes?: boolean }) {
   const p = norm(path);
   if (!dirs.has(p)) throw err("ENOENT", "scandir", p);
@@ -253,4 +272,4 @@ export function closeSync(fd: number) {
   writeFileSync(f.path, all);
 }
 
-export default { existsSync, realpathSync, mkdirSync, readFileSync, writeFileSync, renameSync, rmSync, unlinkSync, statSync, readdirSync, copyFileSync, mkdtempSync, chmodSync, openSync, writeSync, fsyncSync, closeSync, readSync };
+export default { existsSync, realpathSync, mkdirSync, readFileSync, writeFileSync, renameSync, rmSync, unlinkSync, statSync, lstatSync, createReadStream, readdirSync, copyFileSync, mkdtempSync, chmodSync, openSync, writeSync, fsyncSync, closeSync, readSync };

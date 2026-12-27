@@ -31,6 +31,7 @@ export default defineConfig({
       { find: /^node:path$/, replacement: "pathe" },
       { find: /^node:url$/, replacement: here("./shims/url.ts") },
       { find: /^node:os$/, replacement: here("./shims/os.ts") },
+      { find: /^node:stream$/, replacement: here("./shims/stream.ts") },
       { find: /^node:crypto$/, replacement: here("./shims/crypto.ts") },
       { find: /^node:zlib$/, replacement: here("./shims/zlib.ts") },
       { find: /^node:module$/, replacement: here("./shims/module.ts") },

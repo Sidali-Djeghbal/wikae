@@ -27,9 +27,15 @@ class Hash {
 export const createHash = (algo: string) => new Hash(algo);
 export const randomUUID = () => globalThis.crypto.randomUUID();
 export const randomBytes = (n: number) => Buffer.from(globalThis.crypto.getRandomValues(new Uint8Array(n)));
+export function timingSafeEqual(a: Uint8Array, b: Uint8Array) {
+  if (a.length !== b.length) throw new RangeError("Input buffers must have the same byte length");
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+  return diff === 0;
+}
 const unsupported = (what: string) => () => {
   throw new Error(`${what} isn't available in the browser build`);
 };
 export const createPublicKey = unsupported("createPublicKey");
 export const verify = unsupported("crypto.verify");
-export default { createHash, randomUUID, randomBytes, createPublicKey, verify };
+export default { createHash, randomUUID, randomBytes, createPublicKey, verify, timingSafeEqual };
