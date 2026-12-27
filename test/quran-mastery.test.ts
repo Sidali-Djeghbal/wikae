@@ -295,6 +295,39 @@ test("khatma planner goals, deadline sync, progress check-ins, and 3-pillar Juz 
   e.close();
 });
 
+test("khatma dates follow the engine study day in the user's local timezone, not UTC", async (t) => {
+  const dir = tempDir();
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const e = await Etude.open(join(dir, "etude.db"), { home: dir });
+  const RealDate = globalThis.Date;
+  const prevTz = process.env.TZ;
+  const now = new RealDate("2026-01-01T02:30:00+01:00");
+  process.env.TZ = "Africa/Algiers";
+  globalThis.Date = class extends RealDate {
+    constructor(...args: any[]) {
+      if (args.length === 0) super(now.getTime());
+      else if (args.length === 1) super(args[0]);
+      else super(args[0], args[1], args[2], args[3], args[4], args[5], args[6]);
+    }
+    static now() {
+      return now.getTime();
+    }
+  } as unknown as DateConstructor;
+  try {
+    e.updateSettings({ dayStartHour: 4 });
+    const plan = e.createKhatmaPlan({ presetId: "tathbeet_juz_amma" });
+    assert.equal(plan.startDate, "2025-12-31");
+    const logged = e.logKhatmaProgress(plan.id, { rub: 1 });
+    assert.equal(logged.logs.at(-1)?.date, "2025-12-31");
+    assert.equal(e.quranOverview().plans.find((p) => p.id === plan.id)?.streakDays, 1);
+  } finally {
+    globalThis.Date = RealDate;
+    if (prevTz === undefined) delete process.env.TZ;
+    else process.env.TZ = prevTz;
+    e.close();
+  }
+});
+
 function mountTypeDom(typeId: string, view: Record<string, unknown>, key: Record<string, unknown>) {
   const html = readFileSync(new URL(`../types/${typeId}/template.html`, import.meta.url), "utf8");
   const js = readFileSync(new URL(`../types/${typeId}/card.js`, import.meta.url), "utf8");

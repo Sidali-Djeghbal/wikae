@@ -205,9 +205,10 @@ export const KHATMA_PRESETS: readonly KhatmaPresetSpec[] = [
 ];
 
 const MS_DAY = 86_400_000;
-const isoDate = (d = new Date()) => d.toISOString().slice(0, 10);
+const dateString = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const todayFor = (e: Etude) => dateString(e.dayStart());
 const parseDate = (s: string) => new Date(`${s.slice(0, 10)}T00:00:00.000Z`);
-const addDays = (start: string, days: number) => isoDate(new Date(parseDate(start).getTime() + days * MS_DAY));
+const addDays = (start: string, days: number) => new Date(parseDate(start).getTime() + days * MS_DAY).toISOString().slice(0, 10);
 const diffDays = (a: string, b: string) => Math.round((parseDate(b).getTime() - parseDate(a).getTime()) / MS_DAY);
 
 function clampJuz(v: unknown, fallback: number): number {
@@ -257,7 +258,7 @@ function writeStore(e: Etude, store: KhatmaStore) {
   e.db.setSetting("khatma", { plans: store.plans, exams: store.exams.slice(0, 200) });
 }
 
-export function computePlanProgress(plan: KhatmaPlan, exams: JuzExamRecord[], today = isoDate()): KhatmaPlanProgress {
+export function computePlanProgress(plan: KhatmaPlan, exams: JuzExamRecord[], today = dateString(new Date())): KhatmaPlanProgress {
   const totalJuz = Math.max(1, plan.toJuz - plan.fromJuz + 1);
   const totalRub = totalJuz * 8;
   const totalPages = Math.max(1, JUZS[plan.toJuz - 1].endPage - JUZS[plan.fromJuz - 1].startPage + 1);
@@ -322,7 +323,7 @@ export function computePlanProgress(plan: KhatmaPlan, exams: JuzExamRecord[], to
   };
 }
 
-export function listKhatmaOverview(e: Etude, today = isoDate()) {
+export function listKhatmaOverview(e: Etude, today = todayFor(e)) {
   const store = readStore(e);
   const plans = store.plans.map((p) => computePlanProgress(p, store.exams, today));
   return {
@@ -341,7 +342,8 @@ export function createKhatmaPlan(e: Etude, input: CreateKhatmaInput): KhatmaPlan
   const toJuz = Math.max(fromJuz, toJuzRaw);
   const goalKind: KhatmaGoalKind = input.goalKind ?? preset?.goalKind ?? "review";
   const durationDays = Math.max(1, Math.min(1825, Math.trunc(Number(input.durationDays ?? preset?.durationDays ?? 30))));
-  const startDate = input.startDate && /^\d{4}-\d{2}-\d{2}$/.test(input.startDate) ? input.startDate : isoDate();
+  const today = todayFor(e);
+  const startDate = input.startDate && /^\d{4}-\d{2}-\d{2}$/.test(input.startDate) ? input.startDate : today;
   const targetDate =
     input.targetDate && /^\d{4}-\d{2}-\d{2}$/.test(input.targetDate)
       ? input.targetDate
@@ -390,7 +392,7 @@ export function createKhatmaPlan(e: Etude, input: CreateKhatmaInput): KhatmaPlan
       }
     }
   }
-  return computePlanProgress(plan, store.exams);
+  return computePlanProgress(plan, store.exams, today);
 }
 
 export function logKhatmaProgress(e: Etude, planId: string, opts: { rub?: number; juzCompleted?: number; date?: string; note?: string }): KhatmaPlanProgress {
@@ -398,7 +400,7 @@ export function logKhatmaProgress(e: Etude, planId: string, opts: { rub?: number
   const plan = store.plans.find((p) => p.id === planId);
   if (!plan) throw new Error(`unknown khatma plan "${planId}"`);
   const totalRub = (plan.toJuz - plan.fromJuz + 1) * 8;
-  const date = opts.date && /^\d{4}-\d{2}-\d{2}$/.test(opts.date) ? opts.date : isoDate();
+  const date = opts.date && /^\d{4}-\d{2}-\d{2}$/.test(opts.date) ? opts.date : todayFor(e);
   let addedRub = Number(opts.rub ?? 0);
   if (opts.juzCompleted && opts.juzCompleted >= plan.fromJuz && opts.juzCompleted <= plan.toJuz) {
     const targetCompleted = (opts.juzCompleted - plan.fromJuz + 1) * 8;
@@ -416,7 +418,7 @@ export function rebalanceKhatmaPlan(e: Etude, planId: string, opts: { targetDate
   const store = readStore(e);
   const plan = store.plans.find((p) => p.id === planId);
   if (!plan) throw new Error(`unknown khatma plan "${planId}"`);
-  const today = opts.today && /^\d{4}-\d{2}-\d{2}$/.test(opts.today) ? opts.today : isoDate();
+  const today = opts.today && /^\d{4}-\d{2}-\d{2}$/.test(opts.today) ? opts.today : todayFor(e);
   if (opts.targetDate && /^\d{4}-\d{2}-\d{2}$/.test(opts.targetDate)) {
     plan.targetDate = opts.targetDate;
   } else if (parseDate(plan.targetDate) < parseDate(today)) {
