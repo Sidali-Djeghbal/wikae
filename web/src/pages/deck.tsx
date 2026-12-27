@@ -901,10 +901,14 @@ function DangerZone({ deck, decks, hasChildren, onMoved }: { deck: DeckFull; dec
           title={t("Export as a pack")}
           description={t("A JSON pack with the items, subdecks, presets, tag notes and custom card types. Review history stays here.")}
           aside={
-            <Button variant="outline" size="sm" className="gap-1.5" asChild>
-              <a href={api.exportUrl({ deck: deck.name })} download={`${deck.name.replace(/::/g, " - ").replace(/[/\\?%*:|"<>]/g, "")}.pack.json`}>
-                <Download className="size-4" />{t("Download")}
-              </a>
+            <Button variant="outline" size="sm" className="gap-1.5" onClick={async () => {
+              try {
+                await api.exportPack({ deck: deck.name }, `${deck.name.replace(/::/g, " - ").replace(/[/\\?%*:|"<>]/g, "")}.pack.json`);
+              } catch (e) {
+                toast.error((e as Error).message);
+              }
+            }}>
+              <Download className="size-4" />{t("Download")}
             </Button>
           }
         />

@@ -597,7 +597,24 @@ export const api = {
       undefined,
       pkg,
     ),
-  exportUrl: (s: Scope) => `/api/export${qs({ deck: s.deck, q: s.q })}`,
+  exportPack: async (s: Scope, filename: string) => {
+    const res = await etudeFetch(`/api/export${qs({ deck: s.deck, q: s.q })}`);
+    if (!res.ok) {
+      let message = res.statusText || `Request failed (${res.status})`;
+      try {
+        message = (await res.json()).error ?? message;
+      } catch {}
+      throw new ApiError(message, res.status);
+    }
+    const url = URL.createObjectURL(await res.blob());
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  },
   settings: () => call<any>("GET", "/api/settings"),
   defaults: () => call<PresetConfig>("GET", "/api/defaults"),
   schedulers: () => call<SchedulerSummary[]>("GET", "/api/schedulers"),

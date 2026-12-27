@@ -1,6 +1,7 @@
 // Where the collection lives, importing packs and exporting everything.
 import { useState } from "react";
 import { CircleAlert, CircleCheck, Download, Loader2, Upload } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import { Block, CopyValue, Section } from "@/components/settings-ui";
@@ -104,10 +105,14 @@ export function DataSection({ dbPath, mediaDir }: { dbPath: string; mediaDir: st
         description={t("One pack with every item, plus the decks, presets, custom card types and tag notes they use. Review history and scheduling are not in packs; back up the database file to keep them.")}
         stackAside
         aside={
-          <Button asChild variant="outline" size="sm" className="h-10 gap-1.5 md:h-8">
-            <a href={api.exportUrl({})} download={`wikae-${stamp}.pack.json`}>
-              <Download className="size-4" />{t("Export pack")}
-            </a>
+          <Button variant="outline" size="sm" className="h-10 gap-1.5 md:h-8" onClick={async () => {
+            try {
+              await api.exportPack({}, `wikae-${stamp}.pack.json`);
+            } catch (e) {
+              toast.error((e as Error).message);
+            }
+          }}>
+            <Download className="size-4" />{t("Export pack")}
           </Button>
         }
       />
