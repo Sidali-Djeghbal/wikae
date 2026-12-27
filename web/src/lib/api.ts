@@ -711,6 +711,7 @@ export interface KhatmaPlanProgress {
   targetDate: string;
   linkedDecks: string[];
   completedRub: number;
+  baselineRub: number;
   totalJuz: number;
   totalRub: number;
   totalPages: number;

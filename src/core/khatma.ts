@@ -35,6 +35,7 @@ export interface KhatmaPlan {
   targetDate: string;
   linkedDecks: string[];
   completedRub: number;
+  baselineRub: number;
   logs: KhatmaLog[];
   active: boolean;
   createdAt: string;
@@ -294,6 +295,7 @@ function safePlan(raw: unknown): KhatmaPlan | null {
       .map((x) => x.slice(0, 500))
       .slice(0, 500),
     completedRub: numIn(raw.completedRub, 0, (toJuz - fromJuz + 1) * 8, 0),
+    baselineRub: numIn(raw.baselineRub, 0, (toJuz - fromJuz + 1) * 8, 0),
     logs: logs.slice(-5000),
     active: raw.active !== false,
     createdAt: text(raw.createdAt, 64),
@@ -364,6 +366,7 @@ export function computePlanProgress(plan: KhatmaPlan, exams: JuzExamRecord[], to
   const totalRub = totalJuz * 8;
   const totalPages = Math.max(1, JUZS[plan.toJuz - 1].endPage - JUZS[plan.fromJuz - 1].startPage + 1);
   const completedRub = Math.max(0, Math.min(totalRub, Number(plan.completedRub) || 0));
+  const baselineRub = Math.min(completedRub, Math.max(0, Number(plan.baselineRub) || 0));
   const remainingRub = Math.max(0, Math.round((totalRub - completedRub) * 100) / 100);
   const percent = Math.round((completedRub / totalRub) * 1000) / 10;
 
@@ -374,7 +377,7 @@ export function computePlanProgress(plan: KhatmaPlan, exams: JuzExamRecord[], to
 
   const dailyRubTarget = Math.round((remainingRub > 0 ? remainingRub / daysRemaining : totalRub / daysTotal) * 100) / 100;
   const dailyPagesTarget = Math.round(((dailyRubTarget / totalRub) * totalPages) * 10) / 10;
-  const expectedRubByToday = Math.round(Math.min(totalRub, (totalRub / daysTotal) * daysElapsed) * 100) / 100;
+  const expectedRubByToday = Math.round(Math.min(totalRub, baselineRub + ((totalRub - baselineRub) / daysTotal) * daysElapsed) * 100) / 100;
   const varianceRub = Math.round((completedRub - expectedRubByToday) * 100) / 100;
 
   let status: KhatmaPlanProgress["status"] = "on_track";
@@ -403,6 +406,7 @@ export function computePlanProgress(plan: KhatmaPlan, exams: JuzExamRecord[], to
 
   return {
     ...plan,
+    baselineRub,
     completedRub,
     totalJuz,
     totalRub,
@@ -472,6 +476,7 @@ export function createKhatmaPlan(e: Etude, input: CreateKhatmaInput): KhatmaPlan
     targetDate,
     linkedDecks: Array.isArray(input.linkedDecks) ? input.linkedDecks.map((d) => String(d).trim()).filter(Boolean) : [],
     completedRub: 0,
+    baselineRub: 0,
     logs: [],
     active: true,
     createdAt: nowIso,
@@ -526,7 +531,8 @@ export function rebalanceKhatmaPlan(e: Etude, planId: string, opts: { targetDate
     plan.targetDate = addDays(today, Math.max(1, Math.ceil(((plan.toJuz - plan.fromJuz + 1) * 8 - plan.completedRub) / 2)));
   }
   plan.startDate = today;
-  // Reset baseline proportionally so schedule moves cleanly forward from remaining work.
+  plan.baselineRub = plan.completedRub;
+  // Measure expected progress from what was already done when the new window starts.
   const prog = computePlanProgress(plan, store.exams, today);
   if (prog.remainingRub > 0 && plan.linkedDecks.length) {
     const deadlineIso = new Date(`${plan.targetDate}T20:00:00.000Z`).toISOString();

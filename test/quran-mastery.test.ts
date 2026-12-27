@@ -295,6 +295,36 @@ test("khatma planner goals, deadline sync, progress check-ins, and 3-pillar Juz 
   e.close();
 });
 
+test("rebalancing a Khatma plan measures expected progress from the completed baseline", async (t) => {
+  const dir = tempDir();
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const e = await Etude.open(join(dir, "etude.db"), { home: dir });
+  try {
+    const plan = e.createKhatmaPlan({
+      presetId: "full_quran_year",
+      title: "Baseline plan",
+      startDate: "2026-01-01",
+      targetDate: "2026-12-31",
+    });
+    assert.equal(plan.baselineRub, 0);
+    const logged = e.logKhatmaProgress(plan.id, { rub: 40, date: "2026-01-10" });
+    assert.equal(logged.completedRub, 40);
+    const rebalanced = e.rebalanceKhatmaPlan(plan.id, { today: "2026-06-01" });
+    assert.equal(rebalanced.startDate, "2026-06-01");
+    assert.equal(rebalanced.targetDate, "2026-12-31");
+    assert.equal(rebalanced.baselineRub, 40);
+    assert.equal(rebalanced.expectedRubByToday, 40.93);
+    assert.equal(rebalanced.varianceRub, -0.93);
+    assert.equal(rebalanced.status, "on_track");
+
+    const again = e.rebalanceKhatmaPlan(plan.id, { today: "2026-06-02" });
+    assert.equal(again.baselineRub, 40);
+    assert.equal(again.expectedRubByToday, 40.94);
+  } finally {
+    e.close();
+  }
+});
+
 test("khatma dates follow the engine study day in the user's local timezone, not UTC", async (t) => {
   const dir = tempDir();
   t.after(() => rmSync(dir, { recursive: true, force: true }));
