@@ -11,6 +11,7 @@ import { CardFrame, type CardFrameHandle, type CardResult } from "@/components/c
 import { EmptyState, Page, PageHeader, Section } from "@/components/page";
 import { api, type CreateKhatmaInput, type JuzExamQuestion, type JuzExamRecord, type JuzExamSession, type KhatmaGoalKind, type KhatmaPlanProgress, type KhatmaPresetId, type QiraatRiwayah, type QuranOverview, type QuranTrack, type WarshBadalMode } from "@/lib/api";
 import { SURAHS } from "@/lib/quran-meta";
+import { formatPortion } from "@/lib/portion";
 import { navigate } from "@/lib/router";
 import { cn } from "@/lib/utils";
 import { useLocale } from "@/lib/useLocale";
@@ -279,7 +280,7 @@ function PlansTab({
                   <div className="mt-3">
                     <div className="mb-1 flex justify-between text-xs text-muted-foreground tabular-nums">
                       <span>{isAr ? `${p.completedRub} / ${p.totalRub} ربعاً` : `${p.completedRub} / ${p.totalRub} quarters`}</span>
-                      <span>{p.percent}% · {isAr ? `المعدل المطلوب: ${p.dailyRubTarget} ربع (~${p.dailyPagesTarget} ص)/يوم` : `${p.dailyRubTarget} rub' (~${p.dailyPagesTarget}p)/day`}</span>
+                      <span>{p.percent}% · {isAr ? `الورد اليومي: ${formatPortion((p.dailyRubTarget / p.totalRub) * p.totalPages, true, true)}` : `${formatPortion((p.dailyRubTarget / p.totalRub) * p.totalPages, false)} a day`}</span>
                     </div>
                     <div className="h-2.5 w-full overflow-hidden rounded-full bg-muted">
                       <div className="h-full rounded-full bg-highlight transition-all" style={{ width: `${Math.min(100, p.percent)}%` }} />
@@ -291,7 +292,7 @@ function PlansTab({
                       <div className="text-sm">
                         <span className="font-medium text-highlight">{isAr ? "ورد اليوم المقترح: " : "Today's target: "}</span>
                         <span>{p.todayAssignment.labelAr}</span>
-                        <span className="text-xs text-muted-foreground"> ({isAr ? `نحو ${p.todayAssignment.pagesApprox} صفحة` : `~${p.todayAssignment.pagesApprox} pages`})</span>
+                        <span className="text-xs text-muted-foreground"> ({isAr ? `نحو ${formatPortion(p.todayAssignment.pagesApprox, true)}` : `about ${formatPortion(p.todayAssignment.pagesApprox, false)}`})</span>
                       </div>
                       <div className="flex flex-wrap gap-2">
                         <Button size="sm" variant="default" className="gap-1.5" onClick={() => void onLog(p.id, Math.max(1, Math.round(p.dailyRubTarget)))}>
